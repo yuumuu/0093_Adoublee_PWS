@@ -11,8 +11,7 @@ const upload = multer({
 });
 
 /**
- * Middleware unggah satu berkas dengan field name "file".
- * Mengubah error bawaan Multer menjadi format RFC 7807 (422).
+ * Middleware unggah satu berkas dengan field name "file" (Multer 2.x).
  */
 function uploadSingleFile(req, res, next) {
   const middleware = upload.single('file');

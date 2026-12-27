@@ -2,9 +2,8 @@ const AppError = require('../utils/AppError');
 
 /**
  * Middleware otorisasi berbasis role (RBAC).
- * Contoh penggunaan: router.use(authenticate, authorizeRole('admin'))
  */
-function authorizeRole(...allowedRoles) {
+function roleMiddleware(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {
       return next(AppError.unauthorized('Autentikasi diperlukan.'));
@@ -18,4 +17,4 @@ function authorizeRole(...allowedRoles) {
   };
 }
 
-module.exports = authorizeRole;
+module.exports = roleMiddleware;

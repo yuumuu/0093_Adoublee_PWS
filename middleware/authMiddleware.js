@@ -1,14 +1,11 @@
 const { User } = require('../models');
 const AppError = require('../utils/AppError');
 const { verifyAccessToken } = require('../utils/jwt');
-const asyncHandler = require('../utils/asyncHandler');
 
 /**
- * Middleware autentikasi JWT.
- * Membaca header "Authorization: Bearer <token>", memverifikasi signature,
- * lalu memuat data user aktif ke `req.user`.
+ * Middleware autentikasi JWT (Express 5 native async error handling).
  */
-const authenticate = asyncHandler(async (req, res, next) => {
+async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
     throw AppError.unauthorized('Header Authorization Bearer token wajib disertakan.');
@@ -40,6 +37,6 @@ const authenticate = asyncHandler(async (req, res, next) => {
   req.user = user;
   req.accessToken = token;
   next();
-});
+}
 
-module.exports = authenticate;
+module.exports = authMiddleware;

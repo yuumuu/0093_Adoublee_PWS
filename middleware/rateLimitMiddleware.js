@@ -16,7 +16,6 @@ function createProblemRateLimitHandler(detail) {
   };
 }
 
-// Batas 20 percobaan endpoint login per menit per IP.
 const loginRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: env.isTest ? 1000 : 20,
@@ -25,7 +24,6 @@ const loginRateLimiter = rateLimit({
   handler: createProblemRateLimitHandler('Terlalu banyak permintaan login. Coba lagi sebentar.'),
 });
 
-// Batas akses publik tautan berbagi per menit per IP.
 const publicShareRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: env.isTest ? 1000 : env.rateLimit.publicSharePerMinute,

@@ -1,17 +1,10 @@
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
 
-/**
- * Handler untuk route yang tidak ditemukan (404).
- */
 function notFoundHandler(req, res, next) {
   next(AppError.notFound(`Endpoint tidak ditemukan: ${req.method} ${req.originalUrl}`));
 }
 
-/**
- * Error-handling middleware global berformat RFC 7807 (application/problem+json).
- * Harus selalu didaftarkan PALING AKHIR setelah seluruh route Express.
- */
 function errorHandler(err, req, res, next) {
   if (res.headersSent) {
     return next(err);
