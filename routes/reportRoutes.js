@@ -1,10 +1,10 @@
 const express = require('express');
-const reportController = require('../controllers/report.controller');
-const authenticate = require('../middlewares/auth.middleware');
+const reportController = require('../controllers/reportController');
+const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authMiddleware);
 
 router.get('/', reportController.index);
 router.get('/:id', reportController.show);

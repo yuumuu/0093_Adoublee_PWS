@@ -1,11 +1,11 @@
 const express = require('express');
-const sourceController = require('../controllers/source.controller');
-const authenticate = require('../middlewares/auth.middleware');
-const { uploadSingleFile } = require('../middlewares/upload.middleware');
+const sourceController = require('../controllers/sourceController');
+const authMiddleware = require('../middleware/authMiddleware');
+const { uploadSingleFile } = require('../middleware/uploadMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authMiddleware);
 
 router.get('/', sourceController.index);
 router.post('/', uploadSingleFile, sourceController.store);

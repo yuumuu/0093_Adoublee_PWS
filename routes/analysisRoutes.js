@@ -1,10 +1,10 @@
 const express = require('express');
-const analysisController = require('../controllers/analysis.controller');
-const authenticate = require('../middlewares/auth.middleware');
+const analysisController = require('../controllers/analysisController');
+const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authMiddleware);
 
 router.get('/', analysisController.index);
 router.post('/', analysisController.store);

@@ -756,6 +756,14 @@ paths:
         '404': { $ref: '#/components/responses/Problem404' }
         '429': { $ref: '#/components/responses/Problem429' }
 
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Ringkasan statistik sistem untuk Admin Panel
+      responses:
+        '200': { description: Statistik jumlah entitas sistem }
+        '403': { $ref: '#/components/responses/Problem403' }
+
   /admin/users:
     get:
       tags: [Admin]

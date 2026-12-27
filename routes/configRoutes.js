@@ -1,10 +1,10 @@
 const express = require('express');
-const configController = require('../controllers/config.controller');
-const authenticate = require('../middlewares/auth.middleware');
+const configController = require('../controllers/configController');
+const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authMiddleware);
 
 router.get('/', configController.index);
 router.post('/', configController.store);

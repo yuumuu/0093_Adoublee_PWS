@@ -1,12 +1,14 @@
 const express = require('express');
-const adminController = require('../controllers/admin.controller');
-const authenticate = require('../middlewares/auth.middleware');
-const authorizeRole = require('../middlewares/role.middleware');
+const adminController = require('../controllers/adminController');
+const authMiddleware = require('../middleware/authMiddleware');
+const roleMiddleware = require('../middleware/roleMiddleware');
 
 const router = express.Router();
 
-// Seluruh endpoint /admin wajib login AND memiliki role 'admin'.
-router.use(authenticate, authorizeRole('admin'));
+router.use(authMiddleware, roleMiddleware('admin'));
+
+// Stats (Dashboard Admin Panel)
+router.get('/stats', adminController.getStats);
 
 // Users
 router.get('/users', adminController.listUsers);
