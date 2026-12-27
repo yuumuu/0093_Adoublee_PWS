@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const Source = sequelize.define(
     'Source',
     {
@@ -37,7 +35,6 @@ module.exports = (sequelize) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
-      // Fallback base64 bila berjalan di lingkungan serverless (Vercel) tanpa Supabase Storage.
       file_content: {
         type: DataTypes.TEXT,
         allowNull: true,
@@ -64,9 +61,13 @@ module.exports = (sequelize) => {
     }
   );
 
-  // Sembunyikan storage_path dan file_content dari response API publik.
+  Source.associate = (models) => {
+    Source.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+    Source.hasMany(models.Analysis, { foreignKey: 'source_id', as: 'analyses', onDelete: 'SET NULL' });
+  };
+
   Source.prototype.toSafeJSON = function toSafeJSON() {
-    return {
+    const data = {
       id: this.id,
       user_id: this.user_id,
       type: this.type,
@@ -80,6 +81,12 @@ module.exports = (sequelize) => {
       created_at: this.createdAt,
       updated_at: this.updatedAt,
     };
+
+    if (this.user) {
+      data.user = { id: this.user.id, name: this.user.name, email: this.user.email };
+    }
+
+    return data;
   };
 
   return Source;

@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const Report = sequelize.define(
     'Report',
     {
@@ -52,6 +50,13 @@ module.exports = (sequelize) => {
     }
   );
 
+  Report.associate = (models) => {
+    Report.belongsTo(models.Analysis, { foreignKey: 'analysis_id', as: 'analysis' });
+    Report.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+    Report.hasMany(models.ReportGroup, { foreignKey: 'report_id', as: 'groups', onDelete: 'CASCADE' });
+    Report.hasMany(models.Share, { foreignKey: 'report_id', as: 'shares', onDelete: 'CASCADE' });
+  };
+
   Report.prototype.toSafeJSON = function toSafeJSON() {
     const data = {
       id: this.id,
@@ -67,6 +72,9 @@ module.exports = (sequelize) => {
       updated_at: this.updatedAt,
     };
 
+    if (this.user) {
+      data.user = { id: this.user.id, name: this.user.name, email: this.user.email };
+    }
     if (this.groups) {
       data.groups = this.groups.map((g) => (g.toSafeJSON ? g.toSafeJSON() : g));
     }

@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const ReportGroup = sequelize.define(
     'ReportGroup',
     {
@@ -32,6 +30,10 @@ module.exports = (sequelize) => {
       timestamps: true,
     }
   );
+
+  ReportGroup.associate = (models) => {
+    ReportGroup.belongsTo(models.Report, { foreignKey: 'report_id', as: 'report' });
+  };
 
   ReportGroup.prototype.toSafeJSON = function toSafeJSON() {
     return {

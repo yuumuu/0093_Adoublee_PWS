@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const AuditLog = sequelize.define(
     'AuditLog',
     {
@@ -38,6 +36,10 @@ module.exports = (sequelize) => {
       updatedAt: false,
     }
   );
+
+  AuditLog.associate = (models) => {
+    AuditLog.belongsTo(models.User, { foreignKey: 'actor_id', as: 'actor' });
+  };
 
   AuditLog.prototype.toSafeJSON = function toSafeJSON() {
     return {

@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const Analysis = sequelize.define(
     'Analysis',
     {
@@ -58,6 +56,13 @@ module.exports = (sequelize) => {
     }
   );
 
+  Analysis.associate = (models) => {
+    Analysis.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+    Analysis.belongsTo(models.Source, { foreignKey: 'source_id', as: 'source' });
+    Analysis.belongsTo(models.Config, { foreignKey: 'config_id', as: 'config' });
+    Analysis.hasOne(models.Report, { foreignKey: 'analysis_id', as: 'report', onDelete: 'CASCADE' });
+  };
+
   Analysis.prototype.toSafeJSON = function toSafeJSON() {
     const data = {
       id: this.id,
@@ -74,6 +79,9 @@ module.exports = (sequelize) => {
       updated_at: this.updatedAt,
     };
 
+    if (this.user) {
+      data.user = { id: this.user.id, name: this.user.name, email: this.user.email };
+    }
     if (this.source) {
       data.source = this.source.toSafeJSON ? this.source.toSafeJSON() : this.source;
     }

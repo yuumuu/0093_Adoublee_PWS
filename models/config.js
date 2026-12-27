@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const Config = sequelize.define(
     'Config',
     {
@@ -38,6 +36,11 @@ module.exports = (sequelize) => {
       timestamps: true,
     }
   );
+
+  Config.associate = (models) => {
+    Config.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+    Config.hasMany(models.Analysis, { foreignKey: 'config_id', as: 'analyses', onDelete: 'SET NULL' });
+  };
 
   Config.prototype.toSafeJSON = function toSafeJSON() {
     return {

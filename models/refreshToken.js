@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const RefreshToken = sequelize.define(
     'RefreshToken',
     {
@@ -33,6 +31,10 @@ module.exports = (sequelize) => {
       timestamps: true,
     }
   );
+
+  RefreshToken.associate = (models) => {
+    RefreshToken.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+  };
 
   RefreshToken.prototype.isValid = function isValid() {
     return !this.revoked_at && new Date(this.expires_at) > new Date();

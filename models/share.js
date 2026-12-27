@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const Share = sequelize.define(
     'Share',
     {
@@ -38,6 +36,11 @@ module.exports = (sequelize) => {
     }
   );
 
+  Share.associate = (models) => {
+    Share.belongsTo(models.Report, { foreignKey: 'report_id', as: 'report' });
+    Share.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+  };
+
   Share.prototype.isActive = function isActive() {
     return !this.revoked_at && new Date(this.expires_at) > new Date();
   };
@@ -54,6 +57,9 @@ module.exports = (sequelize) => {
       updated_at: this.updatedAt,
     };
 
+    if (this.user) {
+      data.user = { id: this.user.id, name: this.user.name, email: this.user.email };
+    }
     if (this.report) {
       data.report = {
         id: this.report.id,

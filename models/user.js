@@ -1,6 +1,4 @@
-const { DataTypes } = require('sequelize');
-
-module.exports = (sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   const User = sequelize.define(
     'User',
     {
@@ -40,7 +38,16 @@ module.exports = (sequelize) => {
     }
   );
 
-  // Kembalikan data user tanpa password untuk response API.
+  User.associate = (models) => {
+    User.hasMany(models.RefreshToken, { foreignKey: 'user_id', as: 'refreshTokens', onDelete: 'CASCADE' });
+    User.hasMany(models.Source, { foreignKey: 'user_id', as: 'sources', onDelete: 'CASCADE' });
+    User.hasMany(models.Config, { foreignKey: 'user_id', as: 'configs', onDelete: 'CASCADE' });
+    User.hasMany(models.Analysis, { foreignKey: 'user_id', as: 'analyses', onDelete: 'CASCADE' });
+    User.hasMany(models.Report, { foreignKey: 'user_id', as: 'reports', onDelete: 'CASCADE' });
+    User.hasMany(models.Share, { foreignKey: 'user_id', as: 'shares', onDelete: 'CASCADE' });
+    User.hasMany(models.AuditLog, { foreignKey: 'actor_id', as: 'auditLogs', onDelete: 'SET NULL' });
+  };
+
   User.prototype.toSafeJSON = function toSafeJSON() {
     return {
       id: this.id,
