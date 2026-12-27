@@ -1,11 +1,10 @@
-const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { requireString } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const sourceService = require('../services/source.service');
-const auditService = require('../services/audit.service');
+const sourceService = require('../services/sourceService');
+const auditService = require('../services/auditService');
 
-const index = asyncHandler(async (req, res) => {
+async function index(req, res) {
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
@@ -16,9 +15,9 @@ const index = asyncHandler(async (req, res) => {
 
   const result = await sourceService.list(req.user, filters, pagination);
   return res.status(200).json(result);
-});
+}
 
-const store = asyncHandler(async (req, res) => {
+async function store(req, res) {
   let source;
   if (req.file) {
     source = await sourceService.createFromFile(req.user, req.file);
@@ -38,9 +37,9 @@ const store = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json({ data: source.toSafeJSON() });
-});
+}
 
-const show = asyncHandler(async (req, res) => {
+async function show(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id);
 
   await auditService.writeLog({
@@ -52,9 +51,9 @@ const show = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: source.toSafeJSON() });
-});
+}
 
-const update = asyncHandler(async (req, res) => {
+async function update(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id);
   const name = requireString(req.body.name, 'name');
 
@@ -69,9 +68,9 @@ const update = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: source.toSafeJSON() });
-});
+}
 
-const destroy = asyncHandler(async (req, res) => {
+async function destroy(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id);
   await sourceService.remove(source);
 
@@ -84,7 +83,7 @@ const destroy = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
 module.exports = {
   index,

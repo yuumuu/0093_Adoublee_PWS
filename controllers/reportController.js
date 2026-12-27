@@ -1,10 +1,9 @@
-const asyncHandler = require('../utils/asyncHandler');
 const { optionalString } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const reportService = require('../services/report.service');
-const auditService = require('../services/audit.service');
+const reportService = require('../services/reportService');
+const auditService = require('../services/auditService');
 
-const index = asyncHandler(async (req, res) => {
+async function index(req, res) {
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
@@ -14,9 +13,9 @@ const index = asyncHandler(async (req, res) => {
 
   const result = await reportService.list(req.user, filters, pagination);
   return res.status(200).json(result);
-});
+}
 
-const show = asyncHandler(async (req, res) => {
+async function show(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id, false, true);
 
   await auditService.writeLog({
@@ -28,9 +27,9 @@ const show = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: report.toSafeJSON() });
-});
+}
 
-const update = asyncHandler(async (req, res) => {
+async function update(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id);
   const payload = {};
 
@@ -52,9 +51,9 @@ const update = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: report.toSafeJSON() });
-});
+}
 
-const destroy = asyncHandler(async (req, res) => {
+async function destroy(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id);
   await reportService.remove(report);
 
@@ -67,17 +66,17 @@ const destroy = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
-const groups = asyncHandler(async (req, res) => {
+async function groups(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id);
   const pagination = parsePagination(req.query);
   const result = await reportService.listGroups(report, { search: req.query.search }, pagination);
 
   return res.status(200).json(result);
-});
+}
 
-const exportReport = asyncHandler(async (req, res) => {
+async function exportReport(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id);
   const format = req.query.format || 'csv';
   const csv = await reportService.exportCsv(report, format);
@@ -85,7 +84,7 @@ const exportReport = asyncHandler(async (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="laporan_${report.id}.csv"`);
   return res.status(200).send(csv);
-});
+}
 
 module.exports = {
   index,

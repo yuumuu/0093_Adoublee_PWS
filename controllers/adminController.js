@@ -1,4 +1,5 @@
-const asyncHandler = require('../utils/asyncHandler');
+const { Op } = require('sequelize');
+const { User, Source, Config, Analysis, Report, Share, AuditLog } = require('../models');
 const {
   requireString,
   optionalString,
@@ -9,26 +10,60 @@ const {
   requirePositiveInt,
 } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const userService = require('../services/user.service');
-const sourceService = require('../services/source.service');
-const analysisService = require('../services/analysis.service');
-const reportService = require('../services/report.service');
-const shareService = require('../services/share.service');
-const auditService = require('../services/audit.service');
+const userService = require('../services/userService');
+const sourceService = require('../services/sourceService');
+const analysisService = require('../services/analysisService');
+const reportService = require('../services/reportService');
+const shareService = require('../services/shareService');
+const auditService = require('../services/auditService');
+
+// ================= ADMIN: STATS (Dashboard Panel) =================
+async function getStats(req, res) {
+  const now = new Date();
+  const [users, sources, configs, analyses, reports, shares, active_shares, audit_logs] =
+    await Promise.all([
+      User.count(),
+      Source.count(),
+      Config.count(),
+      Analysis.count(),
+      Report.count(),
+      Share.count(),
+      Share.count({
+        where: {
+          revoked_at: null,
+          expires_at: { [Op.gt]: now },
+        },
+      }),
+      AuditLog.count(),
+    ]);
+
+  return res.status(200).json({
+    data: {
+      users,
+      sources,
+      configs,
+      analyses,
+      reports,
+      shares,
+      active_shares,
+      audit_logs,
+    },
+  });
+}
 
 // ================= ADMIN: USERS =================
-const listUsers = asyncHandler(async (req, res) => {
+async function listUsers(req, res) {
   const pagination = parsePagination(req.query);
   const result = await userService.list(req.query, pagination);
   return res.status(200).json(result);
-});
+}
 
-const showUser = asyncHandler(async (req, res) => {
+async function showUser(req, res) {
   const user = await userService.findOrFail(req.params.id);
   return res.status(200).json({ data: user.toSafeJSON() });
-});
+}
 
-const createUser = asyncHandler(async (req, res) => {
+async function createUser(req, res) {
   const name = requireString(req.body.name, 'name');
   const email = requireEmail(req.body.email, 'email');
   const password = requirePassword(req.body.password, 'password', 8);
@@ -47,9 +82,9 @@ const createUser = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json({ data: user.toSafeJSON() });
-});
+}
 
-const updateUser = asyncHandler(async (req, res) => {
+async function updateUser(req, res) {
   const target = await userService.findOrFail(req.params.id);
   const payload = {};
 
@@ -70,9 +105,9 @@ const updateUser = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: target.toSafeJSON() });
-});
+}
 
-const deleteUser = asyncHandler(async (req, res) => {
+async function deleteUser(req, res) {
   const target = await userService.findOrFail(req.params.id);
   await userService.remove(req.user, target);
 
@@ -85,9 +120,9 @@ const deleteUser = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
-const toggleUserActive = asyncHandler(async (req, res) => {
+async function toggleUserActive(req, res) {
   const target = await userService.findOrFail(req.params.id);
   await userService.toggleActive(req.user, target);
 
@@ -100,46 +135,46 @@ const toggleUserActive = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: target.toSafeJSON() });
-});
+}
 
 // ================= ADMIN: SOURCES =================
-const listSources = asyncHandler(async (req, res) => {
+async function listSources(req, res) {
   const pagination = parsePagination(req.query);
   const result = await sourceService.list(req.user, req.query, pagination, true);
   return res.status(200).json(result);
-});
+}
 
-const showSource = asyncHandler(async (req, res) => {
+async function showSource(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id, true);
   return res.status(200).json({ data: source.toSafeJSON() });
-});
+}
 
-const updateSource = asyncHandler(async (req, res) => {
+async function updateSource(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id, true);
   const name = requireString(req.body.name, 'name');
   await sourceService.rename(source, name);
   return res.status(200).json({ data: source.toSafeJSON() });
-});
+}
 
-const deleteSource = asyncHandler(async (req, res) => {
+async function deleteSource(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id, true);
   await sourceService.remove(source);
   return res.status(204).send();
-});
+}
 
 // ================= ADMIN: ANALYSES =================
-const listAnalyses = asyncHandler(async (req, res) => {
+async function listAnalyses(req, res) {
   const pagination = parsePagination(req.query);
   const result = await analysisService.list(req.user, req.query, pagination, true);
   return res.status(200).json(result);
-});
+}
 
-const showAnalysis = asyncHandler(async (req, res) => {
+async function showAnalysis(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, true);
   return res.status(200).json({ data: analysis.toSafeJSON() });
-});
+}
 
-const updateAnalysis = asyncHandler(async (req, res) => {
+async function updateAnalysis(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, true);
   const payload = {};
   if (req.body.label !== undefined) payload.label = optionalString(req.body.label, 'label', { min: 1 });
@@ -147,27 +182,27 @@ const updateAnalysis = asyncHandler(async (req, res) => {
 
   const updated = await analysisService.update(req.user, analysis, payload, true);
   return res.status(200).json({ data: updated.toSafeJSON() });
-});
+}
 
-const deleteAnalysis = asyncHandler(async (req, res) => {
+async function deleteAnalysis(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, true);
   await analysisService.remove(analysis);
   return res.status(204).send();
-});
+}
 
 // ================= ADMIN: REPORTS =================
-const listReports = asyncHandler(async (req, res) => {
+async function listReports(req, res) {
   const pagination = parsePagination(req.query);
   const result = await reportService.list(req.user, req.query, pagination, true);
   return res.status(200).json(result);
-});
+}
 
-const showReport = asyncHandler(async (req, res) => {
+async function showReport(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id, true, true);
   return res.status(200).json({ data: report.toSafeJSON() });
-});
+}
 
-const updateReport = asyncHandler(async (req, res) => {
+async function updateReport(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id, true);
   const payload = {};
   if (req.body.title !== undefined) payload.title = optionalString(req.body.title, 'title', { min: 1 });
@@ -176,53 +211,54 @@ const updateReport = asyncHandler(async (req, res) => {
   }
   await reportService.update(report, payload);
   return res.status(200).json({ data: report.toSafeJSON() });
-});
+}
 
-const deleteReport = asyncHandler(async (req, res) => {
+async function deleteReport(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id, true);
   await reportService.remove(report);
   return res.status(204).send();
-});
+}
 
 // ================= ADMIN: SHARES =================
-const listShares = asyncHandler(async (req, res) => {
+async function listShares(req, res) {
   const pagination = parsePagination(req.query);
   const result = await shareService.list(req.user, req.query, pagination, true);
   return res.status(200).json(result);
-});
+}
 
-const showShare = asyncHandler(async (req, res) => {
+async function showShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   return res.status(200).json({ data: share.toSafeJSON() });
-});
+}
 
-const updateShare = asyncHandler(async (req, res) => {
+async function updateShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   const expires_in_days = requireEnum(Number(req.body.expires_in_days), 'expires_in_days', [1, 7, 30]);
   await shareService.update(share, { expires_in_days });
   return res.status(200).json({ data: share.toSafeJSON() });
-});
+}
 
-const revokeShare = asyncHandler(async (req, res) => {
+async function revokeShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   await shareService.revoke(share);
   return res.status(200).json({ data: share.toSafeJSON() });
-});
+}
 
-const deleteShare = asyncHandler(async (req, res) => {
+async function deleteShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   await shareService.remove(share);
   return res.status(204).send();
-});
+}
 
 // ================= ADMIN: AUDIT LOGS =================
-const listAuditLogs = asyncHandler(async (req, res) => {
+async function listAuditLogs(req, res) {
   const pagination = parsePagination(req.query);
   const result = await auditService.listLogs(req.query, pagination);
   return res.status(200).json(result);
-});
+}
 
 module.exports = {
+  getStats,
   listUsers,
   showUser,
   createUser,

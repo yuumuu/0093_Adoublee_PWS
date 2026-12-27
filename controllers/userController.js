@@ -1,20 +1,19 @@
-const asyncHandler = require('../utils/asyncHandler');
 const { requireString } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const analysisService = require('../services/analysis.service');
-const auditService = require('../services/audit.service');
+const analysisService = require('../services/analysisService');
+const auditService = require('../services/auditService');
 
-const getMe = asyncHandler(async (req, res) => {
+async function getMe(req, res) {
   return res.status(200).json({ data: req.user.toSafeJSON() });
-});
+}
 
-const updateMe = asyncHandler(async (req, res) => {
+async function updateMe(req, res) {
   const name = requireString(req.body.name, 'name');
   await req.user.update({ name });
   return res.status(200).json({ data: req.user.toSafeJSON() });
-});
+}
 
-const getHistory = asyncHandler(async (req, res) => {
+async function getHistory(req, res) {
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
@@ -33,9 +32,9 @@ const getHistory = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json(result);
-});
+}
 
-const deleteHistory = asyncHandler(async (req, res) => {
+async function deleteHistory(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
   await analysisService.hideFromHistory(analysis);
 
@@ -48,7 +47,7 @@ const deleteHistory = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
 module.exports = {
   getMe,

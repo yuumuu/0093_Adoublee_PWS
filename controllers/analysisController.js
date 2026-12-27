@@ -1,10 +1,9 @@
-const asyncHandler = require('../utils/asyncHandler');
 const { optionalString, requirePositiveInt, requireBoolean } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const analysisService = require('../services/analysis.service');
-const auditService = require('../services/audit.service');
+const analysisService = require('../services/analysisService');
+const auditService = require('../services/auditService');
 
-const index = asyncHandler(async (req, res) => {
+async function index(req, res) {
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
@@ -16,9 +15,9 @@ const index = asyncHandler(async (req, res) => {
 
   const result = await analysisService.list(req.user, filters, pagination);
   return res.status(200).json(result);
-});
+}
 
-const store = asyncHandler(async (req, res) => {
+async function store(req, res) {
   const source_id = requirePositiveInt(req.body.source_id, 'source_id');
   const config_id = requirePositiveInt(req.body.config_id, 'config_id');
   const label = optionalString(req.body.label, 'label', { min: 1 });
@@ -41,9 +40,9 @@ const store = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json({ data: analysis.toSafeJSON() });
-});
+}
 
-const show = asyncHandler(async (req, res) => {
+async function show(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
 
   await auditService.writeLog({
@@ -55,9 +54,9 @@ const show = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: analysis.toSafeJSON() });
-});
+}
 
-const update = asyncHandler(async (req, res) => {
+async function update(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
   const payload = {};
 
@@ -79,9 +78,9 @@ const update = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: updated.toSafeJSON() });
-});
+}
 
-const destroy = asyncHandler(async (req, res) => {
+async function destroy(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
   await analysisService.remove(analysis);
 
@@ -94,9 +93,9 @@ const destroy = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
-const retry = asyncHandler(async (req, res) => {
+async function retry(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
   const retried = await analysisService.retry(analysis);
 
@@ -109,7 +108,7 @@ const retry = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: retried.toSafeJSON() });
-});
+}
 
 module.exports = {
   index,

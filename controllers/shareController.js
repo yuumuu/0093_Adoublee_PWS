@@ -1,12 +1,11 @@
-const asyncHandler = require('../utils/asyncHandler');
 const { requirePositiveInt, requireEnum } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const shareService = require('../services/share.service');
-const auditService = require('../services/audit.service');
+const shareService = require('../services/shareService');
+const auditService = require('../services/auditService');
 
 const ALLOWED_EXPIRE_DAYS = [1, 7, 30];
 
-const index = asyncHandler(async (req, res) => {
+async function index(req, res) {
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
@@ -15,9 +14,9 @@ const index = asyncHandler(async (req, res) => {
 
   const result = await shareService.list(req.user, filters, pagination);
   return res.status(200).json(result);
-});
+}
 
-const store = asyncHandler(async (req, res) => {
+async function store(req, res) {
   const report_id = requirePositiveInt(req.body.report_id, 'report_id');
   const expires_in_days = requireEnum(
     Number(req.body.expires_in_days),
@@ -36,9 +35,9 @@ const store = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json(result);
-});
+}
 
-const show = asyncHandler(async (req, res) => {
+async function show(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id);
 
   await auditService.writeLog({
@@ -50,9 +49,9 @@ const show = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: share.toSafeJSON() });
-});
+}
 
-const update = asyncHandler(async (req, res) => {
+async function update(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id);
   const expires_in_days = requireEnum(
     Number(req.body.expires_in_days),
@@ -71,9 +70,9 @@ const update = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: share.toSafeJSON() });
-});
+}
 
-const revoke = asyncHandler(async (req, res) => {
+async function revoke(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id);
   await shareService.revoke(share);
 
@@ -86,9 +85,9 @@ const revoke = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: share.toSafeJSON() });
-});
+}
 
-const destroy = asyncHandler(async (req, res) => {
+async function destroy(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id);
   await shareService.remove(share);
 
@@ -101,12 +100,12 @@ const destroy = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
-const publicShow = asyncHandler(async (req, res) => {
+async function publicShow(req, res) {
   const data = await shareService.getPublicReport(req.params.token);
   return res.status(200).json({ data });
-});
+}
 
 module.exports = {
   index,

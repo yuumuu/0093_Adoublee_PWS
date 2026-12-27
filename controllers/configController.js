@@ -1,16 +1,15 @@
-const asyncHandler = require('../utils/asyncHandler');
 const { requireString, optionalString, requireArrayOfStrings, requireBoolean } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
-const configService = require('../services/config.service');
-const auditService = require('../services/audit.service');
+const configService = require('../services/configService');
+const auditService = require('../services/auditService');
 
-const index = asyncHandler(async (req, res) => {
+async function index(req, res) {
   const pagination = parsePagination(req.query);
   const result = await configService.list(req.user, { search: req.query.search }, pagination);
   return res.status(200).json(result);
-});
+}
 
-const store = asyncHandler(async (req, res) => {
+async function store(req, res) {
   const name = requireString(req.body.name, 'name');
   const key_columns = requireArrayOfStrings(req.body.key_columns, 'key_columns', { minItems: 1 });
   const normalize_case =
@@ -34,9 +33,9 @@ const store = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json({ data: config.toSafeJSON() });
-});
+}
 
-const show = asyncHandler(async (req, res) => {
+async function show(req, res) {
   const config = await configService.findOwnedOrFail(req.user, req.params.id);
 
   await auditService.writeLog({
@@ -48,9 +47,9 @@ const show = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: config.toSafeJSON() });
-});
+}
 
-const update = asyncHandler(async (req, res) => {
+async function update(req, res) {
   const config = await configService.findOwnedOrFail(req.user, req.params.id);
   const payload = {};
 
@@ -78,9 +77,9 @@ const update = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json({ data: config.toSafeJSON() });
-});
+}
 
-const destroy = asyncHandler(async (req, res) => {
+async function destroy(req, res) {
   const config = await configService.findOwnedOrFail(req.user, req.params.id);
   await configService.remove(config);
 
@@ -93,7 +92,7 @@ const destroy = asyncHandler(async (req, res) => {
   });
 
   return res.status(204).send();
-});
+}
 
 module.exports = {
   index,
