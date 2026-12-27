@@ -1,10 +1,9 @@
 const env = require('../config/env');
 
-// Pelacak kuota permintaan AI per user per hari di memori.
 const dailyQuotaCounter = new Map();
 
 function checkAndIncrementAiQuota(userId) {
-  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const today = new Date().toISOString().slice(0, 10);
   const key = `${userId}:${today}`;
   const current = dailyQuotaCounter.get(key) || 0;
 
@@ -41,10 +40,6 @@ function buildPrompt(stats, config, samples) {
   return lines.join('\n');
 }
 
-/**
- * Buat ringkasan hasil analisis menggunakan AI (atau mode fake untuk belajar/testing).
- * Kegagalan AI TIDAK boleh menggagalkan analisis utama.
- */
 async function summarizeDuplicates({ userId, stats, config, samples }) {
   if (!checkAndIncrementAiQuota(userId)) {
     return {
@@ -54,7 +49,6 @@ async function summarizeDuplicates({ userId, stats, config, samples }) {
     };
   }
 
-  // Mode simulasi jika AI_PROVIDER=fake atau API key belum diisi.
   if (env.ai.provider === 'fake' || !env.ai.apiKey) {
     const groupCount = stats.duplicate_group_count || 0;
     const affectedCount = stats.affected_row_count || 0;

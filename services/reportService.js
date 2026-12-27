@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Report, ReportGroup, Analysis, sequelize } = require('../models');
+const { Report, ReportGroup, Analysis, User, sequelize } = require('../models');
 const AppError = require('../utils/AppError');
 const { formatPaginatedResponse, getLikeOperator } = require('../utils/pagination');
 
@@ -25,9 +25,14 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
     }
   }
 
+  const include = [{ model: Analysis, as: 'analysis', attributes: ['id', 'label', 'status'] }];
+  if (isAdmin) {
+    include.push({ model: User, as: 'user', attributes: ['id', 'name', 'email'] });
+  }
+
   const { count, rows } = await Report.findAndCountAll({
     where,
-    include: [{ model: Analysis, as: 'analysis', attributes: ['id', 'label', 'status'] }],
+    include,
     order: [['id', 'DESC']],
     limit: pagination.limit,
     offset: pagination.offset,
@@ -44,6 +49,9 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
 async function findOwnedOrFail(user, id, isAdmin = false, withGroups = false) {
   const where = isAdmin ? { id: Number(id) } : { id: Number(id), user_id: user.id };
   const include = [{ model: Analysis, as: 'analysis', attributes: ['id', 'label', 'status'] }];
+  if (isAdmin) {
+    include.push({ model: User, as: 'user', attributes: ['id', 'name', 'email'] });
+  }
   if (withGroups) {
     include.push({ model: ReportGroup, as: 'groups' });
   }

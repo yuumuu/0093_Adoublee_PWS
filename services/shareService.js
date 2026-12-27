@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Share, Report, ReportGroup, sequelize } = require('../models');
+const { Share, Report, ReportGroup, User, sequelize } = require('../models');
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
 const { generateRandomToken, hashToken } = require('../utils/jwt');
@@ -51,9 +51,14 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
     reportInclude.where = { title: { [likeOp]: `%${filters.search}%` } };
   }
 
+  const include = [reportInclude];
+  if (isAdmin) {
+    include.push({ model: User, as: 'user', attributes: ['id', 'name', 'email'] });
+  }
+
   const { count, rows } = await Share.findAndCountAll({
     where,
-    include: [reportInclude],
+    include,
     order: [['id', 'DESC']],
     limit: pagination.limit,
     offset: pagination.offset,
@@ -69,19 +74,18 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
 
 async function findOwnedOrFail(user, id, isAdmin = false) {
   const where = isAdmin ? { id: Number(id) } : { id: Number(id), user_id: user.id };
-  const share = await Share.findOne({
-    where,
-    include: [{ model: Report, as: 'report', attributes: ['id', 'title', 'duplicate_group_count'] }],
-  });
+  const include = [{ model: Report, as: 'report', attributes: ['id', 'title', 'duplicate_group_count'] }];
+  if (isAdmin) {
+    include.push({ model: User, as: 'user', attributes: ['id', 'name', 'email'] });
+  }
+
+  const share = await Share.findOne({ where, include });
   if (!share) {
     throw AppError.notFound('Tautan berbagi tidak ditemukan.');
   }
   return share;
 }
 
-/**
- * Buat tautan berbagi publik. Token asli hanya dikembalikan SEKALI saat pembuatan.
- */
 async function create(user, { report_id, expires_in_days }) {
   const report = await Report.findOne({ where: { id: Number(report_id), user_id: user.id } });
   if (!report) {
@@ -123,9 +127,6 @@ async function remove(share) {
   await share.destroy();
 }
 
-/**
- * Endpoint publik: jika token tidak ada / kedaluwarsa / dicabut, selalu lempar 404 yang identik.
- */
 async function getPublicReport(plainToken) {
   const tokenHash = hashToken(plainToken);
   const share = await Share.findOne({

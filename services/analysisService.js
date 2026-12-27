@@ -1,6 +1,6 @@
 const path = require('path');
 const { Op } = require('sequelize');
-const { Analysis, Source, Config, Report, ReportGroup, sequelize } = require('../models');
+const { Analysis, Source, Config, Report, ReportGroup, User, sequelize } = require('../models');
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
 const { formatPaginatedResponse, getLikeOperator } = require('../utils/pagination');
@@ -11,12 +11,9 @@ const {
   detectExtensionFromUrl,
   fetchWithSsrfGuard,
 } = require('../utils/ssrfGuard');
-const storageService = require('./storage.service');
-const aiService = require('./ai.service');
+const storageService = require('./storageService');
+const aiService = require('./aiService');
 
-/**
- * Baca seluruh baris data dari sebuah Source (file atau link).
- */
 async function loadRowsFromSource(source) {
   if (source.type === 'file') {
     const buffer = await storageService.readFileBuffer(source);
@@ -42,10 +39,6 @@ async function loadRowsFromSource(source) {
   return parsed.rows;
 }
 
-/**
- * Eksekusi proses deteksi duplikasi & penyimpanan report dalam transaksi DB.
- * Berjalan langsung (synchronous per-request) agar cocok di Vercel Serverless tanpa queue worker terpisah.
- */
 async function runAnalysis(analysis) {
   await analysis.update({
     status: 'processing',
@@ -89,7 +82,6 @@ async function runAnalysis(analysis) {
     affected_row_count: detection.affectedRowCount,
   };
 
-  // Hanya panggil AI jika pengguna memberi persetujuan (ai_consent_at terisi).
   let aiResult = { summary: null, model: null, error: null };
   if (analysis.ai_consent_at) {
     aiResult = await aiService.summarizeDuplicates({
@@ -104,7 +96,6 @@ async function runAnalysis(analysis) {
     });
   }
 
-  // Simpan Report & ReportGroup secara atomik dalam satu transaksi database.
   await sequelize.transaction(async (transaction) => {
     await Report.destroy({ where: { analysis_id: analysis.id }, transaction });
 
@@ -178,13 +169,18 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
     }
   }
 
+  const include = [
+    { model: Source, as: 'source' },
+    { model: Config, as: 'config' },
+    { model: Report, as: 'report', attributes: ['id'] },
+  ];
+  if (isAdmin) {
+    include.push({ model: User, as: 'user', attributes: ['id', 'name', 'email'] });
+  }
+
   const { count, rows } = await Analysis.findAndCountAll({
     where,
-    include: [
-      { model: Source, as: 'source' },
-      { model: Config, as: 'config' },
-      { model: Report, as: 'report', attributes: ['id'] },
-    ],
+    include,
     order: [['id', 'DESC']],
     limit: pagination.limit,
     offset: pagination.offset,
@@ -200,14 +196,16 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
 
 async function findOwnedOrFail(user, id, isAdmin = false) {
   const where = isAdmin ? { id: Number(id) } : { id: Number(id), user_id: user.id };
-  const analysis = await Analysis.findOne({
-    where,
-    include: [
-      { model: Source, as: 'source' },
-      { model: Config, as: 'config' },
-      { model: Report, as: 'report', attributes: ['id'] },
-    ],
-  });
+  const include = [
+    { model: Source, as: 'source' },
+    { model: Config, as: 'config' },
+    { model: Report, as: 'report', attributes: ['id'] },
+  ];
+  if (isAdmin) {
+    include.push({ model: User, as: 'user', attributes: ['id', 'name', 'email'] });
+  }
+
+  const analysis = await Analysis.findOne({ where, include });
 
   if (!analysis) {
     throw AppError.notFound('Analisis tidak ditemukan.');

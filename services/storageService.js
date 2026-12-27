@@ -15,12 +15,6 @@ function sanitizeFileName(originalName) {
   return `${randomPrefix}_${cleaned}`;
 }
 
-/**
- * Simpan berkas unggahan menggunakan strategi 3 tingkat:
- * 1. Supabase Storage (jika SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY diisi) -> terbaik untuk Vercel.
- * 2. Disk lokal folder uploads/ (saat development lokal).
- * 3. Fallback base64 di kolom database (jika berjalan di Vercel tanpa Supabase Storage).
- */
 async function saveFile({ userId, originalName, buffer, mimeType = 'application/octet-stream' }) {
   const safeName = sanitizeFileName(originalName);
   const relativePath = `users/${userId}/${safeName}`;
@@ -49,7 +43,6 @@ async function saveFile({ userId, originalName, buffer, mimeType = 'application/
     };
   }
 
-  // Di lingkungan Vercel tanpa Supabase Storage, simpan base64 di DB agar tetap persisten.
   if (env.isVercel) {
     return {
       storagePath: null,
@@ -57,7 +50,6 @@ async function saveFile({ userId, originalName, buffer, mimeType = 'application/
     };
   }
 
-  // Mode lokal: simpan ke folder uploads/users/<id>/<nama>.
   const fullPath = path.join(LOCAL_UPLOAD_ROOT, relativePath);
   await fs.mkdir(path.dirname(fullPath), { recursive: true });
   await fs.writeFile(fullPath, buffer);
@@ -68,9 +60,6 @@ async function saveFile({ userId, originalName, buffer, mimeType = 'application/
   };
 }
 
-/**
- * Baca isi berkas sumber sebagai Buffer.
- */
 async function readFileBuffer(source) {
   if (source.file_content) {
     return Buffer.from(source.file_content, 'base64');
@@ -104,9 +93,6 @@ async function readFileBuffer(source) {
   return fs.readFile(fullPath);
 }
 
-/**
- * Hapus berkas sumber dari storage bila ada (aman jika file sudah tidak ditemukan).
- */
 async function deleteFile(source) {
   if (!source.storage_path) return;
 

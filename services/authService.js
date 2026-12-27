@@ -8,9 +8,8 @@ const {
   generateRandomToken,
   hashToken,
 } = require('../utils/jwt');
-const auditService = require('./audit.service');
+const auditService = require('./auditService');
 
-// Pelacakan percobaan login gagal di memori (email & IP).
 const loginFailureMap = new Map();
 
 function getFailureRecord(key) {
@@ -36,9 +35,6 @@ function clearFailures(email, ip) {
   loginFailureMap.delete(`ip:${ip}`);
 }
 
-/**
- * Terbitkan pasangan JWT access token + refresh token (disimpan ter-hash di DB).
- */
 async function issueTokens(user) {
   const { token: accessToken, expiresIn } = signAccessToken(user);
   const refreshToken = generateRandomToken();
@@ -117,9 +113,6 @@ async function login({ email, password, ip }) {
   return issueTokens(user);
 }
 
-/**
- * Rotasi refresh token: token lama dicabut, pasangan token baru diterbitkan.
- */
 async function refresh(plainRefreshToken) {
   const tokenHash = hashToken(plainRefreshToken);
   const record = await RefreshToken.findOne({
@@ -139,9 +132,6 @@ async function refresh(plainRefreshToken) {
   return issueTokens(record.user);
 }
 
-/**
- * Logout: masukkan access token ke blacklist dan cabut seluruh refresh token milik user.
- */
 async function logout(user, accessToken) {
   if (accessToken) {
     blacklistAccessToken(accessToken);

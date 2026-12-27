@@ -1,6 +1,6 @@
 const path = require('path');
 const { Op } = require('sequelize');
-const { Source, Analysis, sequelize } = require('../models');
+const { Source, Analysis, User, sequelize } = require('../models');
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
 const { formatPaginatedResponse, getLikeOperator } = require('../utils/pagination');
@@ -11,7 +11,7 @@ const {
   detectExtensionFromUrl,
   fetchWithSsrfGuard,
 } = require('../utils/ssrfGuard');
-const storageService = require('./storage.service');
+const storageService = require('./storageService');
 
 const ALLOWED_EXTENSIONS = ['csv', 'xlsx'];
 
@@ -52,8 +52,13 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
     }
   }
 
+  const include = isAdmin
+    ? [{ model: User, as: 'user', attributes: ['id', 'name', 'email'] }]
+    : [];
+
   const { count, rows } = await Source.findAndCountAll({
     where,
+    include,
     order: [['id', 'DESC']],
     limit: pagination.limit,
     offset: pagination.offset,
@@ -67,12 +72,12 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
   );
 }
 
-/**
- * Cari sumber berdasarkan ID. User biasa tidak boleh melihat milik orang lain (selalu 404).
- */
 async function findOwnedOrFail(user, id, isAdmin = false) {
   const where = isAdmin ? { id: Number(id) } : { id: Number(id), user_id: user.id };
-  const source = await Source.findOne({ where });
+  const include = isAdmin
+    ? [{ model: User, as: 'user', attributes: ['id', 'name', 'email'] }]
+    : [];
+  const source = await Source.findOne({ where, include });
   if (!source) {
     throw AppError.notFound('Sumber data tidak ditemukan.');
   }
