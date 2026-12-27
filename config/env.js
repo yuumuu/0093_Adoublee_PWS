@@ -16,6 +16,7 @@ function toBool(value, fallback = false) {
   return String(value).toLowerCase() === 'true' || value === '1';
 }
 
+const port = toInt(process.env.PORT || process.env.APP_PORT, 3000);
 const maxUploadSizeKb = toInt(process.env.MAX_UPLOAD_SIZE_KB, 10240);
 
 const env = {
@@ -23,16 +24,24 @@ const env = {
   isProduction: process.env.NODE_ENV === 'production',
   isTest: process.env.NODE_ENV === 'test',
   isVercel: Boolean(process.env.VERCEL),
-  port: toInt(process.env.PORT, 3000),
-  appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, ''),
+  port,
+  appUrl: (process.env.APP_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
 
   db: {
     dialect: (process.env.DB_DIALECT || 'postgres').toLowerCase(),
-    url: process.env.DATABASE_URL || '',
+    // Mendukung alias POSTGRES_URL (konvensi PWS Vercel) maupun DATABASE_URL
+    url: process.env.POSTGRES_URL || process.env.DATABASE_URL || '',
+    urlEnvVar: process.env.POSTGRES_URL
+      ? 'POSTGRES_URL'
+      : process.env.DATABASE_URL
+        ? 'DATABASE_URL'
+        : null,
     host: process.env.DB_HOST || 'localhost',
     port: toInt(process.env.DB_PORT, 5432),
-    name: process.env.DB_NAME || 'adoublee',
-    user: process.env.DB_USER || 'postgres',
+    // Mendukung alias DB_DATABASE (konvensi PWS pertemuan-12) maupun DB_NAME
+    name: process.env.DB_DATABASE || process.env.DB_NAME || 'adoublee',
+    // Mendukung alias DB_USERNAME (konvensi PWS pertemuan-12/13) maupun DB_USER
+    user: process.env.DB_USERNAME || process.env.DB_USER || 'postgres',
     password: process.env.DB_PASSWORD || 'postgres',
     ssl: toBool(process.env.DB_SSL, false),
     autoSync: toBool(process.env.DB_AUTO_SYNC, true),
