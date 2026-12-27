@@ -1,0 +1,351 @@
+// Pastikan environment test diset SEBELUM mengimpor app/database.
+process.env.NODE_ENV = 'test';
+process.env.DB_DIALECT = 'sqlite';
+process.env.SQLITE_STORAGE = ':memory:';
+process.env.AI_PROVIDER = 'fake';
+process.env.JWT_SECRET = 'test-secret-key-minimal-32-karakter-aman';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs/promises');
+const path = require('path');
+const bcrypt = require('bcryptjs');
+const ExcelJS = require('exceljs');
+const request = require('supertest');
+
+const app = require('../src/app');
+const { sequelize, User } = require('../src/models');
+
+let adminToken;
+let userAToken;
+let userARefreshToken;
+let userBToken;
+let userAId;
+let sourceCsvId;
+let configId;
+let analysisId;
+let reportId;
+let shareId;
+let sharePlainToken;
+
+test.before(async () => {
+  await sequelize.sync({ force: true });
+
+  const adminPasswordHash = await bcrypt.hash('admin1234', 10);
+  await User.create({
+    name: 'Admin Test',
+    email: 'admin@adoublee.test',
+    password: adminPasswordHash,
+    role: 'admin',
+    is_active: true,
+  });
+});
+
+test.after(async () => {
+  await sequelize.close();
+  // Bersihkan file uploads yang dibuat selama pengujian.
+  await fs.rm(path.resolve(process.cwd(), 'uploads'), { recursive: true, force: true });
+});
+
+test('Health check, OpenAPI JSON, dan Swagger UI dapat diakses', async () => {
+  const health = await request(app).get('/api/v1');
+  assert.equal(health.status, 200);
+  assert.equal(health.body.status, 'ok');
+
+  const spec = await request(app).get('/api-docs.json');
+  assert.equal(spec.status, 200);
+  assert.equal(spec.body.openapi, '3.0.3');
+
+  const ui = await request(app).get('/api-docs/');
+  assert.equal(ui.status, 200);
+  assert.match(ui.text, /swagger/i);
+});
+
+test('Auth: register, login gagal (401), login sukses, refresh token rotation, dan logout', async () => {
+  // Register User A
+  const regA = await request(app).post('/api/v1/auth/register').send({
+    name: 'User A',
+    email: 'usera@example.com',
+    password: 'password123',
+    password_confirmation: 'password123',
+  });
+  assert.equal(regA.status, 201);
+  assert.ok(regA.body.access_token);
+  assert.ok(regA.body.refresh_token);
+  userAToken = regA.body.access_token;
+  userARefreshToken = regA.body.refresh_token;
+  userAId = regA.body.user.id;
+
+  // Register User B (untuk uji isolasi kepemilikan)
+  const regB = await request(app).post('/api/v1/auth/register').send({
+    name: 'User B',
+    email: 'userb@example.com',
+    password: 'password123',
+  });
+  assert.equal(regB.status, 201);
+  userBToken = regB.body.access_token;
+
+  // Login gagal -> 401 RFC 7807
+  const badLogin = await request(app).post('/api/v1/auth/login').send({
+    email: 'usera@example.com',
+    password: 'salah-password',
+  });
+  assert.equal(badLogin.status, 401);
+  assert.match(badLogin.headers['content-type'], /problem\+json/);
+
+  // Login admin sukses
+  const adminLogin = await request(app).post('/api/v1/auth/login').send({
+    email: 'admin@adoublee.test',
+    password: 'admin1234',
+  });
+  assert.equal(adminLogin.status, 200);
+  adminToken = adminLogin.body.access_token;
+
+  // Refresh token rotation
+  const refreshed = await request(app).post('/api/v1/auth/refresh').send({
+    refresh_token: userARefreshToken,
+  });
+  assert.equal(refreshed.status, 200);
+  assert.ok(refreshed.body.access_token);
+  assert.notEqual(refreshed.body.refresh_token, userARefreshToken);
+
+  // Token refresh lama tidak boleh dipakai lagi
+  const reused = await request(app).post('/api/v1/auth/refresh').send({
+    refresh_token: userARefreshToken,
+  });
+  assert.equal(reused.status, 401);
+
+  userAToken = refreshed.body.access_token;
+});
+
+test('Profile /me dapat dibaca dan diperbarui', async () => {
+  const getRes = await request(app).get('/api/v1/me').set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.body.data.email, 'usera@example.com');
+
+  const patchRes = await request(app)
+    .patch('/api/v1/me')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .send({ name: 'User A Updated' });
+  assert.equal(patchRes.status, 200);
+  assert.equal(patchRes.body.data.name, 'User A Updated');
+});
+
+test('Sources CRUDS: upload CSV, upload XLSX, tolak ekstensi invalid, search, rename, isolasi user', async () => {
+  const csvContent = 'id,email,nama\n1,Budi@mail.com,Budi\n2, budi@mail.com ,Budi 2\n3,ani@mail.com,Ani\n';
+
+  const uploadCsv = await request(app)
+    .post('/api/v1/sources')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .attach('file', Buffer.from(csvContent), 'pelanggan.csv');
+
+  assert.equal(uploadCsv.status, 201);
+  assert.deepEqual(uploadCsv.body.data.columns, ['id', 'email', 'nama']);
+  assert.equal(uploadCsv.body.data.row_count, 3);
+  sourceCsvId = uploadCsv.body.data.id;
+
+  // Upload XLSX
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Data');
+  sheet.addRow(['id', 'email']);
+  sheet.addRow([1, 'test@mail.com']);
+  const xlsxBuffer = await workbook.xlsx.writeBuffer();
+
+  const uploadXlsx = await request(app)
+    .post('/api/v1/sources')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .attach('file', Buffer.from(xlsxBuffer), 'contoh.xlsx');
+
+  assert.equal(uploadXlsx.status, 201);
+  assert.equal(uploadXlsx.body.data.row_count, 1);
+
+  // Tolak ekstensi tidak diizinkan (.txt)
+  const invalidUpload = await request(app)
+    .post('/api/v1/sources')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .attach('file', Buffer.from('hello'), 'catatan.txt');
+  assert.equal(invalidUpload.status, 422);
+
+  // Search source
+  const searchRes = await request(app)
+    .get('/api/v1/sources?search=pelanggan')
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(searchRes.status, 200);
+  assert.equal(searchRes.body.data.length, 1);
+
+  // Rename source
+  const renameRes = await request(app)
+    .patch(`/api/v1/sources/${sourceCsvId}`)
+    .set('Authorization', `Bearer ${userAToken}`)
+    .send({ name: 'Pelanggan Utama' });
+  assert.equal(renameRes.status, 200);
+  assert.equal(renameRes.body.data.name, 'Pelanggan Utama');
+
+  // Isolasi kepemilikan: User B tidak boleh akses source milik User A -> 404
+  const crossAccess = await request(app)
+    .get(`/api/v1/sources/${sourceCsvId}`)
+    .set('Authorization', `Bearer ${userBToken}`);
+  assert.equal(crossAccess.status, 404);
+});
+
+test('Configs CRUDS: create, list search, update', async () => {
+  const createRes = await request(app)
+    .post('/api/v1/configs')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .send({
+      name: 'Cek Email Pelanggan',
+      key_columns: ['email'],
+      normalize_case: true,
+      normalize_trim: true,
+    });
+  assert.equal(createRes.status, 201);
+  configId = createRes.body.data.id;
+
+  const listRes = await request(app)
+    .get('/api/v1/configs?search=email')
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(listRes.status, 200);
+  assert.equal(listRes.body.data.length, 1);
+
+  const patchRes = await request(app)
+    .patch(`/api/v1/configs/${configId}`)
+    .set('Authorization', `Bearer ${userAToken}`)
+    .send({ name: 'Cek Email Utama' });
+  assert.equal(patchRes.status, 200);
+  assert.equal(patchRes.body.data.name, 'Cek Email Utama');
+});
+
+test('Analyses & Reports CRUDS: deteksi duplikat akurat, groups, export CSV, history', async () => {
+  const createAnalysis = await request(app)
+    .post('/api/v1/analyses')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .send({
+      source_id: sourceCsvId,
+      config_id: configId,
+      label: 'Analisis Pelanggan Q4',
+      ai_consent: true,
+    });
+
+  assert.equal(createAnalysis.status, 201);
+  assert.equal(createAnalysis.body.data.status, 'done');
+  assert.ok(createAnalysis.body.data.report_id);
+  analysisId = createAnalysis.body.data.id;
+  reportId = createAnalysis.body.data.report_id;
+
+  // Cek detail laporan
+  const reportRes = await request(app)
+    .get(`/api/v1/reports/${reportId}`)
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(reportRes.status, 200);
+  assert.equal(reportRes.body.data.duplicate_group_count, 1);
+  assert.equal(reportRes.body.data.affected_row_count, 2);
+  assert.equal(reportRes.body.data.ai_model, 'fake-ai-model');
+
+  // Cek groups
+  const groupsRes = await request(app)
+    .get(`/api/v1/reports/${reportId}/groups`)
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(groupsRes.status, 200);
+  assert.equal(groupsRes.body.data.length, 1);
+  assert.deepEqual(groupsRes.body.data[0].row_numbers, [1, 2]);
+
+  // Export CSV
+  const exportRes = await request(app)
+    .get(`/api/v1/reports/${reportId}/export?format=csv`)
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(exportRes.status, 200);
+  assert.match(exportRes.headers['content-type'], /text\/csv/);
+  assert.match(exportRes.text, /key_value,row_count,row_numbers/);
+
+  // History
+  const histRes = await request(app)
+    .get('/api/v1/history')
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(histRes.status, 200);
+  assert.equal(histRes.body.data.length, 1);
+
+  const hideRes = await request(app)
+    .delete(`/api/v1/history/${analysisId}`)
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(hideRes.status, 204);
+
+  const histAfter = await request(app)
+    .get('/api/v1/history')
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(histAfter.status, 200);
+  assert.equal(histAfter.body.data.length, 0);
+});
+
+test('Shares & Public Share: buat token, akses publik 200, revoke lalu akses jadi 404', async () => {
+  const createShare = await request(app)
+    .post('/api/v1/shares')
+    .set('Authorization', `Bearer ${userAToken}`)
+    .send({ report_id: reportId, expires_in_days: 7 });
+
+  assert.equal(createShare.status, 201);
+  assert.ok(createShare.body.token);
+  shareId = createShare.body.share.id;
+  sharePlainToken = createShare.body.token;
+
+  // Akses publik tanpa token Bearer
+  const pubOk = await request(app).get(`/api/v1/public/shares/${sharePlainToken}`);
+  assert.equal(pubOk.status, 200);
+  assert.equal(pubOk.body.data.duplicate_group_count, 1);
+
+  // Revoke share
+  const revokeRes = await request(app)
+    .post(`/api/v1/shares/${shareId}/revoke`)
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(revokeRes.status, 200);
+  assert.equal(revokeRes.body.data.is_active, false);
+
+  // Akses ulang setelah revoke -> 404
+  const pubAfterRevoke = await request(app).get(`/api/v1/public/shares/${sharePlainToken}`);
+  assert.equal(pubAfterRevoke.status, 404);
+});
+
+test('Admin RBAC: user biasa ditolak (403), admin bisa kelola user & lihat audit log', async () => {
+  const forbidden = await request(app)
+    .get('/api/v1/admin/users')
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(forbidden.status, 403);
+
+  const adminUsers = await request(app)
+    .get('/api/v1/admin/users?search=usera')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminUsers.status, 200);
+  assert.equal(adminUsers.body.data.length, 1);
+
+  // Admin menonaktifkan User A
+  const toggleRes = await request(app)
+    .post(`/api/v1/admin/users/${userAId}/toggle-active`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(toggleRes.status, 200);
+  assert.equal(toggleRes.body.data.is_active, false);
+
+  // Admin tidak boleh menonaktifkan akun sendiri -> 409
+  const adminMe = await request(app).get('/api/v1/me').set('Authorization', `Bearer ${adminToken}`);
+  const selfToggle = await request(app)
+    .post(`/api/v1/admin/users/${adminMe.body.data.id}/toggle-active`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(selfToggle.status, 409);
+
+  // Audit logs
+  const logs = await request(app)
+    .get('/api/v1/admin/audit-logs')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(logs.status, 200);
+  assert.ok(logs.body.data.length > 0);
+});
+
+test('Logout mencabut access token yang sedang dipakai', async () => {
+  const logoutRes = await request(app)
+    .post('/api/v1/auth/logout')
+    .set('Authorization', `Bearer ${userBToken}`);
+  assert.equal(logoutRes.status, 204);
+
+  const afterLogout = await request(app)
+    .get('/api/v1/me')
+    .set('Authorization', `Bearer ${userBToken}`);
+  assert.equal(afterLogout.status, 401);
+});
