@@ -47,13 +47,12 @@ function requireArrayOfStrings(value, fieldName, { minItems = 1 } = {}) {
   if (!Array.isArray(value) || value.length < minItems) {
     throw AppError.unprocessable(`Field '${fieldName}' wajib berupa array minimal ${minItems} item.`);
   }
-  const cleaned = value.map((item) => {
+  return value.map((item) => {
     if (typeof item !== 'string' || item.trim() === '') {
       throw AppError.unprocessable(`Setiap item di '${fieldName}' wajib berupa teks non-kosong.`);
     }
     return item.trim();
   });
-  return cleaned;
 }
 
 function requirePositiveInt(value, fieldName) {

@@ -2,9 +2,6 @@ const { parse } = require('csv-parse/sync');
 const ExcelJS = require('exceljs');
 const AppError = require('./AppError');
 
-/**
- * Konversi nilai sel ExcelJS (bisa berupa object richText/formula/Date/primitif) menjadi string bersih.
- */
 function normalizeCellValue(value) {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString();
@@ -21,7 +18,6 @@ function normalizeCellValue(value) {
 
 /**
  * Parse berkas CSV atau XLSX dari Buffer menjadi header kolom + array baris string.
- * Baris pertama (`rows[0]`) selalu header.
  */
 async function parseTabularBuffer(buffer, extension, { maxRows = 10000, maxColumns = 50 } = {}) {
   const ext = String(extension).toLowerCase();
@@ -43,7 +39,6 @@ async function parseTabularBuffer(buffer, extension, { maxRows = 10000, maxColum
     }
 
     worksheet.eachRow({ includeEmpty: false }, (row) => {
-      // ExcelJS row.values ber-index mulai dari 1 (index 0 kosong).
       const values = row.values.slice(1).map(normalizeCellValue);
       rows.push(values);
     });
@@ -97,7 +92,6 @@ function detectDuplicates(rows, { keyColumns, normalizeCase = true, normalizeTri
   const header = rows[0];
   const dataRows = rows.slice(1);
 
-  // Cari posisi index setiap kolom kunci pada header.
   const keyIndexes = keyColumns.map((colName) => {
     const index = header.indexOf(colName);
     if (index === -1) {
@@ -109,7 +103,7 @@ function detectDuplicates(rows, { keyColumns, normalizeCase = true, normalizeTri
   const groupMap = new Map();
 
   dataRows.forEach((dataRow, idx) => {
-    const rowNumber = idx + 1; // 1-based, tidak termasuk header
+    const rowNumber = idx + 1;
 
     const keyParts = keyIndexes.map((colIndex) => {
       let val = dataRow[colIndex] !== undefined && dataRow[colIndex] !== null ? String(dataRow[colIndex]) : '';

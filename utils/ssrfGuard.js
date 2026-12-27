@@ -2,9 +2,6 @@ const dns = require('dns').promises;
 const net = require('net');
 const path = require('path');
 
-/**
- * Konversi IPv4 ke bilangan bulat 32-bit agar mudah dicek rentangnya.
- */
 function ipv4ToLong(ip) {
   return ip.split('.').reduce((acc, octet) => ((acc << 8) + Number.parseInt(octet, 10)) >>> 0, 0);
 }
@@ -28,8 +25,7 @@ const BLOCKED_IPV4_RANGES = [
 ];
 
 /**
- * Cek apakah sebuah alamat IP (v4 atau v6) termasuk jaringan privat/loopback/terlarang.
- * Dipakai untuk mencegah serangan SSRF (Server-Side Request Forgery).
+ * Cek apakah alamat IP (v4/v6) termasuk jaringan privat/loopback/terlarang (anti-SSRF).
  */
 function isBlockedIp(ip) {
   const normalized = String(ip).trim().toLowerCase();
@@ -43,7 +39,6 @@ function isBlockedIp(ip) {
   }
 
   if (version === 6) {
-    // IPv4-mapped IPv6 seperti ::ffff:127.0.0.1
     if (normalized.startsWith('::ffff:')) {
       const mappedV4 = normalized.slice('::ffff:'.length);
       if (net.isIP(mappedV4) === 4) {
@@ -62,9 +57,6 @@ function isBlockedIp(ip) {
   return true;
 }
 
-/**
- * Pastikan URL menggunakan HTTPS dan host-nya tidak mengarah ke IP privat/loopback.
- */
 async function ensureSsrfSafe(rawUrl) {
   let parsed;
   try {
@@ -109,9 +101,6 @@ function isGoogleSheetsUrl(url) {
   return String(url).includes('docs.google.com/spreadsheets');
 }
 
-/**
- * Ubah tautan Google Sheets biasa menjadi URL export CSV publik.
- */
 function parseGoogleSheetsUrl(url) {
   const gidMatch = String(url).match(/[?&#]gid=(\d+)/);
   const gid = gidMatch ? gidMatch[1] : null;
@@ -127,9 +116,6 @@ function parseGoogleSheetsUrl(url) {
   return { exportUrl, gid };
 }
 
-/**
- * Deteksi ekstensi berkas (csv atau xlsx) dari URL atau magic bytes konten.
- */
 function detectExtensionFromUrl(rawUrl, buffer) {
   try {
     const pathname = new URL(rawUrl).pathname || '';
@@ -141,7 +127,6 @@ function detectExtensionFromUrl(rawUrl, buffer) {
     // Abaikan dan lanjut deteksi magic bytes.
   }
 
-  // Berkas XLSX adalah arsip ZIP yang selalu diawali bytes "PK".
   if (buffer && buffer.length >= 2 && buffer[0] === 0x50 && buffer[1] === 0x4b) {
     return 'xlsx';
   }
@@ -149,9 +134,6 @@ function detectExtensionFromUrl(rawUrl, buffer) {
   return 'csv';
 }
 
-/**
- * Unduh isi URL secara aman dengan perlindungan SSRF, batas redirect (3), timeout (15s), dan batas ukuran.
- */
 async function fetchWithSsrfGuard(url, maxSizeBytes = 10 * 1024 * 1024) {
   const maxRedirects = 3;
   let currentUrl = url;
@@ -186,7 +168,6 @@ async function fetchWithSsrfGuard(url, maxSizeBytes = 10 * 1024 * 1024) {
       throw new Error('Ukuran respons melebihi batas maksimal.');
     }
 
-    // Baca stream secara bertahap agar respons besar tidak menghabiskan memori.
     if (!response.body) {
       throw new Error('Respons tidak memiliki isi data.');
     }
