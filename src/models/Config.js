@@ -1,0 +1,56 @@
+const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  const Config = sequelize.define(
+    'Config',
+    {
+      id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true,
+      },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      name: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      key_columns: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
+      normalize_case: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+      normalize_trim: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+    },
+    {
+      tableName: 'configs',
+      underscored: true,
+      timestamps: true,
+    }
+  );
+
+  Config.prototype.toSafeJSON = function toSafeJSON() {
+    return {
+      id: this.id,
+      user_id: this.user_id,
+      name: this.name,
+      key_columns: this.key_columns || [],
+      normalize_case: Boolean(this.normalize_case),
+      normalize_trim: Boolean(this.normalize_trim),
+      created_at: this.createdAt,
+      updated_at: this.updatedAt,
+    };
+  };
+
+  return Config;
+};
