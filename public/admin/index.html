@@ -1,157 +1,208 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Adoublee Admin Panel</title>
+  <title>Admin: Adoublee API</title>
   <link rel="stylesheet" href="/admin/style.css" />
+  <script src="/admin/admin.js" defer></script>
 </head>
 <body>
+  <a href="#admin-main" class="skip-link">Lewati ke konten utama</a>
+
   <!-- Layar Login Admin -->
-  <section id="login-view" class="login-wrapper">
-    <div class="login-card">
-      <div class="brand-row">
-        <span class="monogram">AD</span>
-        <div>
-          <h1>Adoublee Admin</h1>
-          <p class="muted">Masuk dengan akun berperan <code>admin</code></p>
-        </div>
+  <div id="login-view" class="login-shell">
+    <header class="login-topbar">
+      <div class="brand-group">
+        <a href="/" class="wordmark">Adoublee</a>
+        <span class="role-label">Admin</span>
       </div>
+      <button type="button" id="login-theme-toggle" class="btn-ghost" aria-pressed="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-moon"></use></svg><span>Gelap</span></button>
+    </header>
 
-      <div id="login-error" class="alert alert-danger hidden" role="alert"></div>
+    <main class="login-main">
+      <section class="login-card" aria-labelledby="login-title">
+        <h1 id="login-title">Masuk Konsol Admin</h1>
+        <p class="login-sub">Gunakan akun berperan <code>admin</code> untuk mengelola pengguna, resource, dan audit log.</p>
 
-      <form id="login-form" class="form-stack">
-        <div class="field">
-          <label for="login-email">Email</label>
-          <input id="login-email" type="email" autocomplete="username" placeholder="admin@adoublee.test" required />
+        <div id="login-error" class="alert alert-danger hidden" role="alert"></div>
+
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" autocomplete="username" placeholder="email@domain.com" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Minimal 8 karakter" required />
+          </div>
+          <button id="login-submit" type="submit" class="btn btn-primary btn-block"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-login-2"></use></svg><span>Masuk</span></button>
+        </form>
+
+        <div class="login-links">
+          <a href="/api-docs" class="text-link"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-square-top-down"></use></svg><span>Swagger UI</span></a>
+          <a href="/" class="text-link"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-home-2"></use></svg><span>Beranda API</span></a>
         </div>
-        <div class="field">
-          <label for="login-password">Password</label>
-          <input id="login-password" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
-        </div>
-        <button id="login-submit" type="submit" class="btn btn-primary btn-block">Masuk ke Panel Admin</button>
-      </form>
+      </section>
+    </main>
+  </div>
 
-      <div class="login-footer">
-        <a href="/api-docs" class="text-link">Swagger UI</a>
-        <span class="muted">•</span>
-        <a href="/" class="text-link">Halaman Utama</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Shell Utama Admin Panel -->
+  <!-- Shell Utama Konsol Admin -->
   <div id="app-view" class="app-shell hidden">
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <span class="monogram">AD</span>
-        <div>
-          <div class="brand-name">Adoublee</div>
-          <div class="brand-sub">Admin Panel</div>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <a href="/" class="wordmark">Adoublee</a>
+          <span class="role-label">Admin</span>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Navigasi admin">
+          <button type="button" class="nav-tab active" data-section="overview" aria-current="page"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-pulse-2"></use></svg><span>Triage</span></button>
+          <button type="button" class="nav-tab" data-section="users"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-users-group-rounded"></use></svg><span>Pengguna</span></button>
+          <button type="button" class="nav-tab" data-section="resources"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-layers-minimalistic"></use></svg><span>Resources</span></button>
+          <button type="button" class="nav-tab" data-section="audit-logs"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-history"></use></svg><span>Audit Logs</span></button>
+        </nav>
+
+        <div class="topbar-right">
+          <a href="/api-docs" class="topbar-link desktop-only" target="_blank" rel="noopener"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-square-top-down"></use></svg><span>Swagger</span></a>
+          <button type="button" id="theme-toggle" class="btn-ghost desktop-only" aria-pressed="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-moon"></use></svg><span>Gelap</span></button>
+          <span id="admin-email-top" class="admin-email desktop-only">-</span>
+          <button type="button" id="logout-btn" class="btn-ghost desktop-only"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-logout-2"></use></svg><span>Keluar</span></button>
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            class="btn-ghost mobile-only"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+          >
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-hamburger-menu"></use></svg><span>Menu</span>
+          </button>
         </div>
       </div>
+    </header>
 
-      <nav class="sidebar-nav" aria-label="Navigasi Admin">
-        <button type="button" class="nav-item active" data-section="overview">Ringkasan</button>
-        <button type="button" class="nav-item" data-section="users">Kelola Pengguna</button>
-        <button type="button" class="nav-item" data-section="resources">Monitoring Resources</button>
-        <button type="button" class="nav-item" data-section="audit-logs">Audit Logs</button>
+    <!-- Mobile Navigation Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside
+      id="mobile-nav-drawer"
+      class="mobile-drawer hidden"
+      aria-label="Menu navigasi seluler"
+      aria-modal="true"
+      role="dialog"
+    >
+      <div class="drawer-head">
+        <span class="wordmark">Adoublee</span>
+        <button type="button" id="drawer-close-btn" class="btn-ghost"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-close"></use></svg><span>Tutup</span></button>
+      </div>
+      <nav class="drawer-nav" aria-label="Menu utama seluler">
+        <button type="button" class="drawer-link active" data-section="overview" aria-current="page"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-pulse-2"></use></svg><span>Triage</span></button>
+        <button type="button" class="drawer-link" data-section="users"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-users-group-rounded"></use></svg><span>Pengguna</span></button>
+        <button type="button" class="drawer-link" data-section="resources"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-layers-minimalistic"></use></svg><span>Resources</span></button>
+        <button type="button" class="drawer-link" data-section="audit-logs"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-history"></use></svg><span>Audit Logs</span></button>
+        <a href="/api-docs" class="drawer-link" target="_blank" rel="noopener"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-square-top-down"></use></svg><span>Swagger UI</span></a>
+        <a href="/" class="drawer-link"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-home-2"></use></svg><span>Beranda API</span></a>
       </nav>
-
-      <div class="sidebar-links">
-        <a href="/api-docs" class="sidebar-link" target="_blank" rel="noopener">Swagger UI ↗</a>
-        <a href="/" class="sidebar-link">Beranda API</a>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="admin-info">
-          <div id="admin-name" class="admin-name">-</div>
-          <div id="admin-email" class="admin-email muted">-</div>
+      <div class="drawer-footer">
+        <div class="drawer-account">
+          <div id="admin-name-drawer" class="account-name">-</div>
+          <div id="admin-email-drawer" class="account-email">-</div>
         </div>
-        <div class="sidebar-actions">
-          <button type="button" id="theme-toggle" class="btn btn-secondary btn-sm">Mode Terang</button>
-          <button type="button" id="logout-btn" class="btn btn-danger btn-sm">Keluar</button>
-        </div>
+        <button type="button" id="drawer-theme-toggle" class="btn btn-outline btn-block" aria-pressed="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-moon"></use></svg><span>Gelap</span></button>
+        <button type="button" id="drawer-logout-btn" class="btn btn-danger btn-block"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-logout-2"></use></svg><span>Keluar</span></button>
       </div>
     </aside>
 
-    <main class="main-content">
-      <!-- Section 1: Overview -->
-      <section id="section-overview" class="panel">
-        <header class="page-header">
+    <main id="admin-main" class="main-content">
+      <!-- Section 1: Triage Operasional -->
+      <section id="section-overview" class="panel" aria-labelledby="overview-title">
+        <div class="page-head">
           <div>
-            <h2>Ringkasan Sistem</h2>
-            <p class="muted">Statistik keseluruhan pengguna, sumber data, analisis, laporan, tautan berbagi, dan catatan audit.</p>
+            <h1 id="overview-title">Triage Operasional</h1>
+            <p class="page-sub">Analisis terbaru dan aliran aktivitas dari database aktif.</p>
           </div>
-          <button type="button" id="refresh-stats-btn" class="btn btn-secondary btn-sm">Muat Ulang</button>
-        </header>
-
-        <div class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">Total Pengguna</span>
-            <strong id="stat-users" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Sources</span>
-            <strong id="stat-sources" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Configs</span>
-            <strong id="stat-configs" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Analyses</span>
-            <strong id="stat-analyses" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Reports</span>
-            <strong id="stat-reports" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Active Shares</span>
-            <strong id="stat-active-shares" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Total Shares</span>
-            <strong id="stat-shares" class="stat-value">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Audit Logs</span>
-            <strong id="stat-audit-logs" class="stat-value">0</strong>
-          </div>
+          <button type="button" id="refresh-overview-btn" class="btn btn-outline btn-sm"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-refresh"></use></svg><span>Muat ulang</span></button>
         </div>
 
-        <div class="card">
-          <h3>Pintasan Cepat</h3>
-          <p class="muted">Gunakan menu di samping untuk mengelola akun pengguna, memantau resource lintas pengguna, atau mengaudit percobaan login.</p>
-          <div class="quick-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-goto="users">Kelola Pengguna</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-goto="resources">Lihat Resources</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-goto="audit-logs">Cek Audit Logs</button>
-            <a href="/api-docs" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Uji Endpoint di Swagger</a>
-          </div>
+        <div id="overview-error" class="alert alert-danger hidden" role="alert">
+          <span id="overview-error-text"></span>
+          <button type="button" id="overview-retry-btn" class="btn btn-outline btn-sm"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-refresh"></use></svg><span>Coba lagi</span></button>
+        </div>
+
+        <!-- Ribbon metrik inline datar (bukan deretan kartu kotak) -->
+        <dl class="metrics-ribbon" aria-label="Ringkasan jumlah data">
+          <div class="metric-item"><dt>Pengguna</dt><dd id="stat-users">-</dd></div>
+          <div class="metric-item"><dt>Sources</dt><dd id="stat-sources">-</dd></div>
+          <div class="metric-item"><dt>Configs</dt><dd id="stat-configs">-</dd></div>
+          <div class="metric-item"><dt>Analyses</dt><dd id="stat-analyses">-</dd></div>
+          <div class="metric-item"><dt>Reports</dt><dd id="stat-reports">-</dd></div>
+          <div class="metric-item"><dt>Share aktif</dt><dd id="stat-active-shares">-</dd></div>
+          <div class="metric-item"><dt>Audit log</dt><dd id="stat-audit-logs">-</dd></div>
+        </dl>
+
+        <!-- Layout Asimetris 2:1 (Tabel Analisis Lebar | Aliran Audit Ringkas) -->
+        <div class="triage-layout">
+          <section class="pane" aria-labelledby="recent-analyses-title">
+            <div class="pane-head">
+              <h2 id="recent-analyses-title">Analisis terbaru</h2>
+              <button type="button" class="text-btn" data-goto="resources">Buka Resources</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Label</th>
+                    <th>Pemilik</th>
+                    <th>Status</th>
+                    <th>Waktu</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-analyses-tbody">
+                  <tr><td colspan="4" class="state-cell">Memuat analisis terbaru...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="pane" aria-labelledby="recent-audit-title">
+            <div class="pane-head">
+              <h2 id="recent-audit-title">Aktivitas audit</h2>
+              <button type="button" class="text-btn" data-goto="audit-logs">Semua log</button>
+            </div>
+            <ul id="recent-audit-list" class="audit-feed">
+              <li class="feed-state">Memuat catatan audit...</li>
+            </ul>
+          </section>
         </div>
       </section>
 
-      <!-- Section 2: Users -->
-      <section id="section-users" class="panel hidden">
-        <header class="page-header">
+      <!-- Section 2: Kelola Pengguna -->
+      <section id="section-users" class="panel hidden" aria-labelledby="users-title">
+        <div class="page-head">
           <div>
-            <h2>Kelola Pengguna (Admin)</h2>
-            <p class="muted">Buat pengguna baru, ubah status aktif, atau hapus akun pengguna.</p>
+            <h1 id="users-title">Pengguna</h1>
+            <p class="page-sub">Cari akun, ubah status aktif, atau tambahkan pengguna baru.</p>
           </div>
-        </header>
+          <button
+            type="button"
+            id="toggle-create-user-btn"
+            class="btn btn-primary btn-sm"
+            aria-expanded="false"
+            aria-controls="create-user-panel"
+          >
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-user-plus"></use></svg><span>Tambah Pengguna</span>
+          </button>
+        </div>
 
-        <div class="card">
-          <h3>Tambah Pengguna</h3>
-          <form id="create-user-form" class="form-grid">
+        <div id="create-user-panel" class="form-panel hidden">
+          <h2 class="form-panel-title">Pengguna baru</h2>
+          <form id="create-user-form" class="form-grid" novalidate>
             <div class="field">
-              <label for="new-user-name">Nama</label>
+              <label for="new-user-name">Nama lengkap</label>
               <input id="new-user-name" type="text" placeholder="Nama lengkap" required />
             </div>
             <div class="field">
               <label for="new-user-email">Email</label>
-              <input id="new-user-email" type="email" placeholder="user@example.com" required />
+              <input id="new-user-email" type="email" placeholder="email@domain.com" required />
             </div>
             <div class="field">
               <label for="new-user-password">Password</label>
@@ -165,71 +216,78 @@
               </select>
             </div>
             <div class="form-grid-actions">
-              <button type="submit" class="btn btn-primary btn-sm">Buat Pengguna</button>
+              <button type="submit" id="create-user-submit" class="btn btn-primary btn-sm">Simpan</button>
+              <button type="button" id="cancel-create-user-btn" class="btn btn-outline btn-sm">Batal</button>
             </div>
           </form>
         </div>
 
-        <div class="card table-card">
-          <div class="table-toolbar">
-            <h3>Daftar Pengguna</h3>
-            <div class="toolbar-controls">
-              <input id="users-search" type="search" placeholder="Cari nama atau email..." />
+        <div class="pane">
+          <div class="toolbar">
+            <div class="field toolbar-search">
+              <label for="users-search">Cari nama atau email</label>
+              <input id="users-search" type="search" placeholder="Ketik kata kunci" />
+            </div>
+            <div class="field toolbar-select">
+              <label for="users-role-filter">Peran</label>
               <select id="users-role-filter">
-                <option value="">Semua Peran</option>
+                <option value="">Semua peran</option>
                 <option value="user">user</option>
                 <option value="admin">admin</option>
               </select>
             </div>
+            <button type="button" id="users-reset-btn" class="btn btn-outline btn-sm"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-restart"></use></svg><span>Reset</span></button>
           </div>
 
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Nama</th>
-                  <th>Email</th>
+                  <th>Pengguna</th>
                   <th>Peran</th>
                   <th>Status</th>
                   <th class="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody id="users-tbody"></tbody>
+              <tbody id="users-tbody">
+                <tr><td colspan="4" class="state-cell">Memuat daftar pengguna...</td></tr>
+              </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span id="users-meta" class="muted">-</span>
+            <span id="users-meta" class="meta-text">-</span>
             <div class="pagination-btns">
-              <button type="button" id="users-prev" class="btn btn-secondary btn-sm">Sebelumnya</button>
-              <button type="button" id="users-next" class="btn btn-secondary btn-sm">Berikutnya</button>
+              <button type="button" id="users-prev" class="btn btn-outline btn-sm"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-alt-arrow-left"></use></svg><span>Sebelumnya</span></button>
+              <button type="button" id="users-next" class="btn btn-outline btn-sm"><span>Berikutnya</span><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-alt-arrow-right"></use></svg></button>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Section 3: Monitoring Resources -->
-      <section id="section-resources" class="panel hidden">
-        <header class="page-header">
+      <section id="section-resources" class="panel hidden" aria-labelledby="resources-title">
+        <div class="page-head">
           <div>
-            <h2>Monitoring Resources (Admin)</h2>
-            <p class="muted">Pantau dan kelola Sources, Analyses, Reports, serta Shares lintas pengguna.</p>
+            <h1 id="resources-title">Resources</h1>
+            <p class="page-sub">Sumber data, analisis, laporan, dan tautan share lintas pengguna.</p>
           </div>
-          <div class="toolbar-controls">
+          <div class="field page-head-filter">
+            <label for="resources-user-filter">Pemilik</label>
             <select id="resources-user-filter">
-              <option value="">Semua Pengguna</option>
+              <option value="">Semua pengguna</option>
             </select>
           </div>
-        </header>
-
-        <div class="tabs-bar">
-          <button type="button" class="tab-btn active" data-tab="sources">Sources</button>
-          <button type="button" class="tab-btn" data-tab="analyses">Analyses</button>
-          <button type="button" class="tab-btn" data-tab="reports">Reports</button>
-          <button type="button" class="tab-btn" data-tab="shares">Shares</button>
         </div>
 
-        <div class="card table-card">
+        <div class="subtabs" role="tablist" aria-label="Jenis resource">
+          <button type="button" role="tab" class="subtab active" data-tab="sources" aria-selected="true"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-database"></use></svg><span>Sources</span></button>
+          <button type="button" role="tab" class="subtab" data-tab="analyses" aria-selected="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-file-search"></use></svg><span>Analyses</span></button>
+          <button type="button" role="tab" class="subtab" data-tab="reports" aria-selected="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-document-text"></use></svg><span>Reports</span></button>
+          <button type="button" role="tab" class="subtab" data-tab="shares" aria-selected="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-link-minimalistic-2"></use></svg><span>Shares</span></button>
+        </div>
+
+        <div class="pane">
           <div class="table-wrap">
             <table>
               <thead>
@@ -241,33 +299,40 @@
                   <th class="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody id="resources-tbody"></tbody>
+              <tbody id="resources-tbody">
+                <tr><td colspan="5" class="state-cell">Memuat resource...</td></tr>
+              </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span id="resources-meta" class="muted">-</span>
+            <span id="resources-meta" class="meta-text">-</span>
             <div class="pagination-btns">
-              <button type="button" id="resources-prev" class="btn btn-secondary btn-sm">Sebelumnya</button>
-              <button type="button" id="resources-next" class="btn btn-secondary btn-sm">Berikutnya</button>
+              <button type="button" id="resources-prev" class="btn btn-outline btn-sm"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-alt-arrow-left"></use></svg><span>Sebelumnya</span></button>
+              <button type="button" id="resources-next" class="btn btn-outline btn-sm"><span>Berikutnya</span><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-alt-arrow-right"></use></svg></button>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Section 4: Audit Logs -->
-      <section id="section-audit-logs" class="panel hidden">
-        <header class="page-header">
+      <section id="section-audit-logs" class="panel hidden" aria-labelledby="audit-title">
+        <div class="page-head">
           <div>
-            <h2>Audit Logs</h2>
-            <p class="muted">Catatan aktivitas pengguna dan percobaan login di sistem.</p>
+            <h1 id="audit-title">Audit Logs</h1>
+            <p class="page-sub">Catatan aktivitas pengguna dan percobaan login yang terekam.</p>
           </div>
-          <div class="toolbar-controls">
-            <input id="audit-action-filter" type="search" placeholder="Filter action (mis. login.failed)" />
-          </div>
-        </header>
+        </div>
 
-        <div class="card table-card">
+        <div class="pane">
+          <div class="toolbar">
+            <div class="field toolbar-search">
+              <label for="audit-action-filter">Filter action</label>
+              <input id="audit-action-filter" type="search" placeholder="Contoh: login.failed" />
+            </div>
+            <button type="button" id="audit-reset-btn" class="btn btn-outline btn-sm"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-restart"></use></svg><span>Reset</span></button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead>
@@ -279,15 +344,17 @@
                   <th>IP</th>
                 </tr>
               </thead>
-              <tbody id="audit-tbody"></tbody>
+              <tbody id="audit-tbody">
+                <tr><td colspan="5" class="state-cell">Memuat catatan audit...</td></tr>
+              </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span id="audit-meta" class="muted">-</span>
+            <span id="audit-meta" class="meta-text">-</span>
             <div class="pagination-btns">
-              <button type="button" id="audit-prev" class="btn btn-secondary btn-sm">Sebelumnya</button>
-              <button type="button" id="audit-next" class="btn btn-secondary btn-sm">Berikutnya</button>
+              <button type="button" id="audit-prev" class="btn btn-outline btn-sm"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-alt-arrow-left"></use></svg><span>Sebelumnya</span></button>
+              <button type="button" id="audit-next" class="btn btn-outline btn-sm"><span>Berikutnya</span><svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-alt-arrow-right"></use></svg></button>
             </div>
           </div>
         </div>
@@ -295,9 +362,17 @@
     </main>
   </div>
 
-  <!-- Toast Notifikasi -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <!-- Dialog Konfirmasi Aksesibel -->
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title">Konfirmasi tindakan</h2>
+    <p id="confirm-message"></p>
+    <div class="dialog-actions">
+      <button type="button" id="confirm-cancel-btn" class="btn btn-outline btn-sm">Batal</button>
+      <button type="button" id="confirm-ok-btn" class="btn btn-danger btn-sm">Ya, lanjutkan</button>
+    </div>
+  </dialog>
 
-  <script src="/admin/admin.js"></script>
+  <!-- Toast Notifikasi -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

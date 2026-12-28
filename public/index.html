@@ -1,51 +1,159 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Adoublee REST API — Deteksi Duplikasi Data</title>
+  <title>Adoublee API: Deteksi Duplikat CSV, XLSX, Sheets</title>
   <link rel="stylesheet" href="/style.css" />
+  <script src="/landing.js" defer></script>
 </head>
 <body>
-  <main class="container">
-    <header class="hero">
-      <span class="badge">Express.js v5 • PostgreSQL • Sequelize</span>
-      <h1>Adoublee REST API</h1>
-      <p class="subtitle">
-        Backend RESTful API untuk mendeteksi duplikasi data tabular (CSV, XLSX, dan Google Sheets)
-        dengan normalisasi kolom kunci, ringkasan AI opsional, tautan berbagi publik, serta Admin Panel terintegrasi.
-      </p>
-      <div class="actions">
-        <a href="/admin" class="btn btn-primary">Buka Admin Panel</a>
-        <a href="/api-docs" class="btn btn-secondary">Swagger UI (/api-docs)</a>
-        <a href="/api-docs.json" class="btn btn-ghost">OpenAPI JSON</a>
-      </div>
-    </header>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
-    <section class="grid">
-      <article class="card">
-        <h2>Auth &amp; RBAC</h2>
-        <p>Registrasi, login JWT HS256, rotasi refresh token (SHA-256 hash), logout blacklist, dan kontrol akses <code>user</code> / <code>admin</code>.</p>
-      </article>
-      <article class="card">
-        <h2>Sources &amp; Configs</h2>
-        <p>Unggah berkas CSV/XLSX via Multer 2.x atau tautan HTTPS/Google Sheets yang dilindungi SSRF Guard.</p>
-      </article>
-      <article class="card">
-        <h2>Analyses &amp; Reports</h2>
-        <p>Normalisasi huruf/spasi, pengelompokan baris duplikat dalam transaksi DB, ringkasan AI opsional, dan ekspor CSV.</p>
-      </article>
-      <article class="card">
-        <h2>Shares &amp; Admin</h2>
-        <p>Berbagi laporan lewat token acak berbatas waktu dengan rate limit per IP serta monitoring admin &amp; audit logs.</p>
-      </article>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="/" class="wordmark">Adoublee</a>
+        <span class="ver-tag" id="top-version">api/v1</span>
+      </div>
+
+      <nav class="topnav" aria-label="Navigasi utama">
+        <a href="/admin" class="nav-item">Admin</a>
+        <a href="/api-docs" class="nav-item">Swagger UI</a>
+        <a href="/api-docs.json" class="nav-item">OpenAPI JSON</a>
+      </nav>
+
+      <button type="button" id="theme-toggle" class="btn-ghost" aria-pressed="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-moon"></use></svg><span>Gelap</span></button>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="intro-split" aria-labelledby="hero-title">
+      <div class="intro-left">
+        <h1 id="hero-title">Temukan baris kembar di CSV, XLSX, dan Google Sheets.</h1>
+        <p class="lead">
+          REST API untuk mengunggah tabel atau tautan HTTPS, menormalisasi kolom kunci, mengelompokkan baris duplikat, mengekspor laporan CSV, serta membagikan hasil lewat token berbatas waktu.
+        </p>
+
+        <div class="cta-row">
+          <a href="/api-docs" class="btn btn-primary"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-file-code"></use></svg><span>Buka Swagger UI</span></a>
+          <a href="/admin" class="btn btn-outline"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-shield-user"></use></svg><span>Masuk Admin Panel</span></a>
+        </div>
+
+        <div class="live-status" aria-live="polite">
+          <span id="status-text" class="status-text">Memeriksa /api/v1...</span>
+          <button type="button" id="status-refresh" class="inline-action"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-refresh"></use></svg><span>Cek ulang</span></button>
+        </div>
+      </div>
+
+      <!-- Pratinjau kerja nyata deteksi duplikat (interaktif di browser) -->
+      <div class="sheet-frame" aria-labelledby="demo-title">
+        <div class="sheet-toolbar">
+          <span id="demo-title" class="sheet-name"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons-d2.svg#d2-table"></use></svg><span>contoh-mahasiswa.csv</span></span>
+          <div class="sheet-controls">
+            <label class="toggle-check" for="opt-case">
+              <input id="opt-case" type="checkbox" checked />
+              <span>normalize_case</span>
+            </label>
+            <label class="toggle-check" for="opt-trim">
+              <input id="opt-trim" type="checkbox" checked />
+              <span>normalize_trim</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sheet-scroll">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th class="col-row">#</th>
+                <th>nim</th>
+                <th>email (kunci)</th>
+                <th>hasil</th>
+              </tr>
+            </thead>
+            <tbody id="demo-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="sheet-footer">
+          <span id="demo-summary" class="mono">Menghitung duplikat...</span>
+          <span class="sheet-hint">Coba matikan checkbox di atas</span>
+        </div>
+      </div>
     </section>
 
-    <footer class="footer">
-      <span>Base URL API: <code>/api/v1</code></span>
-      <span>•</span>
-      <span>Final Project Pengembangan Web Service</span>
-    </footer>
+    <section class="ref-section" aria-labelledby="ref-title">
+      <div class="ref-head">
+        <h2 id="ref-title">Ringkasan endpoint utama</h2>
+        <span class="mono ref-base">Base URL: /api/v1</span>
+      </div>
+
+      <div class="sheet-scroll">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Kegunaan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td class="mono">/auth/login</td>
+              <td>Masuk dan terima JWT access token serta refresh token</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td class="mono">/auth/refresh</td>
+              <td>Rotasi refresh token lama menjadi pasangan token baru</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td class="mono">/sources</td>
+              <td>Unggah file CSV/XLSX (Multer 2) atau daftarkan tautan HTTPS/Google Sheets</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td class="mono">/configs</td>
+              <td>Simpan daftar kolom kunci dan aturan normalisasi teks</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td class="mono">/analyses</td>
+              <td>Jalankan deteksi duplikat dan simpan laporan dalam satu transaksi DB</td>
+            </tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td class="mono">/reports/:id/export?format=csv</td>
+              <td>Unduh ringkasan kelompok duplikat dalam format CSV</td>
+            </tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td class="mono">/public/shares/:token</td>
+              <td>Buka laporan publik menggunakan token share (dibatasi per IP)</td>
+            </tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td class="mono">/admin/stats</td>
+              <td>Ambil angka ringkasan seluruh tabel untuk Konsol Admin (khusus role admin)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Adoublee API (Express.js v5, PostgreSQL, Sequelize)</span>
+      <div class="footer-links">
+        <a href="/admin">Admin</a>
+        <a href="/api-docs">Swagger UI</a>
+        <a href="/api-docs.json">OpenAPI JSON</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
