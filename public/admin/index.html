@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adoublee Admin Panel</title>
+  <link rel="stylesheet" href="/admin/style.css" />
+</head>
+<body>
+  <!-- Layar Login Admin -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-row">
+        <span class="monogram">AD</span>
+        <div>
+          <h1>Adoublee Admin</h1>
+          <p class="muted">Masuk dengan akun berperan <code>admin</code></p>
+        </div>
+      </div>
+
+      <div id="login-error" class="alert alert-danger hidden" role="alert"></div>
+
+      <form id="login-form" class="form-stack">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" autocomplete="username" placeholder="admin@adoublee.test" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
+        </div>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block">Masuk ke Panel Admin</button>
+      </form>
+
+      <div class="login-footer">
+        <a href="/api-docs" class="text-link">Swagger UI</a>
+        <span class="muted">•</span>
+        <a href="/" class="text-link">Halaman Utama</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shell Utama Admin Panel -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="monogram">AD</span>
+        <div>
+          <div class="brand-name">Adoublee</div>
+          <div class="brand-sub">Admin Panel</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Navigasi Admin">
+        <button type="button" class="nav-item active" data-section="overview">Ringkasan</button>
+        <button type="button" class="nav-item" data-section="users">Kelola Pengguna</button>
+        <button type="button" class="nav-item" data-section="resources">Monitoring Resources</button>
+        <button type="button" class="nav-item" data-section="audit-logs">Audit Logs</button>
+      </nav>
+
+      <div class="sidebar-links">
+        <a href="/api-docs" class="sidebar-link" target="_blank" rel="noopener">Swagger UI ↗</a>
+        <a href="/" class="sidebar-link">Beranda API</a>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="admin-info">
+          <div id="admin-name" class="admin-name">-</div>
+          <div id="admin-email" class="admin-email muted">-</div>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" id="theme-toggle" class="btn btn-secondary btn-sm">Mode Terang</button>
+          <button type="button" id="logout-btn" class="btn btn-danger btn-sm">Keluar</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- Section 1: Overview -->
+      <section id="section-overview" class="panel">
+        <header class="page-header">
+          <div>
+            <h2>Ringkasan Sistem</h2>
+            <p class="muted">Statistik keseluruhan pengguna, sumber data, analisis, laporan, tautan berbagi, dan catatan audit.</p>
+          </div>
+          <button type="button" id="refresh-stats-btn" class="btn btn-secondary btn-sm">Muat Ulang</button>
+        </header>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Pengguna</span>
+            <strong id="stat-users" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Sources</span>
+            <strong id="stat-sources" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Configs</span>
+            <strong id="stat-configs" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Analyses</span>
+            <strong id="stat-analyses" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Reports</span>
+            <strong id="stat-reports" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Active Shares</span>
+            <strong id="stat-active-shares" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Shares</span>
+            <strong id="stat-shares" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Audit Logs</span>
+            <strong id="stat-audit-logs" class="stat-value">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Pintasan Cepat</h3>
+          <p class="muted">Gunakan menu di samping untuk mengelola akun pengguna, memantau resource lintas pengguna, atau mengaudit percobaan login.</p>
+          <div class="quick-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-goto="users">Kelola Pengguna</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="resources">Lihat Resources</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="audit-logs">Cek Audit Logs</button>
+            <a href="/api-docs" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Uji Endpoint di Swagger</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Users -->
+      <section id="section-users" class="panel hidden">
+        <header class="page-header">
+          <div>
+            <h2>Kelola Pengguna (Admin)</h2>
+            <p class="muted">Buat pengguna baru, ubah status aktif, atau hapus akun pengguna.</p>
+          </div>
+        </header>
+
+        <div class="card">
+          <h3>Tambah Pengguna</h3>
+          <form id="create-user-form" class="form-grid">
+            <div class="field">
+              <label for="new-user-name">Nama</label>
+              <input id="new-user-name" type="text" placeholder="Nama lengkap" required />
+            </div>
+            <div class="field">
+              <label for="new-user-email">Email</label>
+              <input id="new-user-email" type="email" placeholder="user@example.com" required />
+            </div>
+            <div class="field">
+              <label for="new-user-password">Password</label>
+              <input id="new-user-password" type="password" minlength="8" placeholder="Minimal 8 karakter" required />
+            </div>
+            <div class="field">
+              <label for="new-user-role">Peran</label>
+              <select id="new-user-role">
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+              </select>
+            </div>
+            <div class="form-grid-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Buat Pengguna</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-toolbar">
+            <h3>Daftar Pengguna</h3>
+            <div class="toolbar-controls">
+              <input id="users-search" type="search" placeholder="Cari nama atau email..." />
+              <select id="users-role-filter">
+                <option value="">Semua Peran</option>
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Email</th>
+                  <th>Peran</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="users-meta" class="muted">-</span>
+            <div class="pagination-btns">
+              <button type="button" id="users-prev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+              <button type="button" id="users-next" class="btn btn-secondary btn-sm">Berikutnya</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Monitoring Resources -->
+      <section id="section-resources" class="panel hidden">
+        <header class="page-header">
+          <div>
+            <h2>Monitoring Resources (Admin)</h2>
+            <p class="muted">Pantau dan kelola Sources, Analyses, Reports, serta Shares lintas pengguna.</p>
+          </div>
+          <div class="toolbar-controls">
+            <select id="resources-user-filter">
+              <option value="">Semua Pengguna</option>
+            </select>
+          </div>
+        </header>
+
+        <div class="tabs-bar">
+          <button type="button" class="tab-btn active" data-tab="sources">Sources</button>
+          <button type="button" class="tab-btn" data-tab="analyses">Analyses</button>
+          <button type="button" class="tab-btn" data-tab="reports">Reports</button>
+          <button type="button" class="tab-btn" data-tab="shares">Shares</button>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Pemilik</th>
+                  <th>Ringkasan</th>
+                  <th>Dibuat</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="resources-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="resources-meta" class="muted">-</span>
+            <div class="pagination-btns">
+              <button type="button" id="resources-prev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+              <button type="button" id="resources-next" class="btn btn-secondary btn-sm">Berikutnya</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Audit Logs -->
+      <section id="section-audit-logs" class="panel hidden">
+        <header class="page-header">
+          <div>
+            <h2>Audit Logs</h2>
+            <p class="muted">Catatan aktivitas pengguna dan percobaan login di sistem.</p>
+          </div>
+          <div class="toolbar-controls">
+            <input id="audit-action-filter" type="search" placeholder="Filter action (mis. login.failed)" />
+          </div>
+        </header>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Aktor</th>
+                  <th>Aksi</th>
+                  <th>Target</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="audit-meta" class="muted">-</span>
+            <div class="pagination-btns">
+              <button type="button" id="audit-prev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+              <button type="button" id="audit-next" class="btn btn-secondary btn-sm">Berikutnya</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

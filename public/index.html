@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adoublee REST API — Deteksi Duplikasi Data</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <span class="badge">Express.js v5 • PostgreSQL • Sequelize</span>
+      <h1>Adoublee REST API</h1>
+      <p class="subtitle">
+        Backend RESTful API untuk mendeteksi duplikasi data tabular (CSV, XLSX, dan Google Sheets)
+        dengan normalisasi kolom kunci, ringkasan AI opsional, tautan berbagi publik, serta Admin Panel terintegrasi.
+      </p>
+      <div class="actions">
+        <a href="/admin" class="btn btn-primary">Buka Admin Panel</a>
+        <a href="/api-docs" class="btn btn-secondary">Swagger UI (/api-docs)</a>
+        <a href="/api-docs.json" class="btn btn-ghost">OpenAPI JSON</a>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Auth &amp; RBAC</h2>
+        <p>Registrasi, login JWT HS256, rotasi refresh token (SHA-256 hash), logout blacklist, dan kontrol akses <code>user</code> / <code>admin</code>.</p>
+      </article>
+      <article class="card">
+        <h2>Sources &amp; Configs</h2>
+        <p>Unggah berkas CSV/XLSX via Multer 2.x atau tautan HTTPS/Google Sheets yang dilindungi SSRF Guard.</p>
+      </article>
+      <article class="card">
+        <h2>Analyses &amp; Reports</h2>
+        <p>Normalisasi huruf/spasi, pengelompokan baris duplikat dalam transaksi DB, ringkasan AI opsional, dan ekspor CSV.</p>
+      </article>
+      <article class="card">
+        <h2>Shares &amp; Admin</h2>
+        <p>Berbagi laporan lewat token acak berbatas waktu dengan rate limit per IP serta monitoring admin &amp; audit logs.</p>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>Base URL API: <code>/api/v1</code></span>
+      <span>•</span>
+      <span>Final Project Pengembangan Web Service</span>
+    </footer>
+  </main>
+</body>
+</html>
