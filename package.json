@@ -9,6 +9,7 @@
     "db:create": "node seeders/createDb.js",
     "db:sync": "node seeders/syncDb.js",
     "db:seed": "node seeders/seedAdmin.js",
+    "db:seed:dummy": "node seeders/seedDummy.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
