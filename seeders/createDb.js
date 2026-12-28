@@ -10,7 +10,7 @@ async function createDatabase() {
   }
 
   if (env.db.url) {
-    console.log('[DB] DATABASE_URL terdeteksi (cloud/Supabase); melewati CREATE DATABASE.');
+    console.log('[DB] DATABASE_URL / POSTGRES_URL terdeteksi (cloud/Supabase); melewati CREATE DATABASE.');
     return;
   }
 
