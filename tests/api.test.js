@@ -13,8 +13,8 @@ const bcrypt = require('bcryptjs');
 const ExcelJS = require('exceljs');
 const request = require('supertest');
 
-const app = require('../src/app');
-const { sequelize, User } = require('../src/models');
+const app = require('../server');
+const { sequelize, User } = require('../models');
 
 let adminToken;
 let userAToken;
@@ -43,11 +43,24 @@ test.before(async () => {
 
 test.after(async () => {
   await sequelize.close();
-  // Bersihkan file uploads yang dibuat selama pengujian.
   await fs.rm(path.resolve(process.cwd(), 'uploads'), { recursive: true, force: true });
 });
 
-test('Health check, OpenAPI JSON, dan Swagger UI dapat diakses', async () => {
+test('Landing page, Admin Panel, Health check, OpenAPI JSON, dan Swagger UI dapat diakses', async () => {
+  const homeHtml = await request(app).get('/').set('Accept', 'text/html');
+  assert.equal(homeHtml.status, 200);
+  assert.match(homeHtml.text, /Adoublee REST API/i);
+
+  const adminHtml = await request(app).get('/admin');
+  assert.equal(adminHtml.status, 200);
+  assert.match(adminHtml.text, /Adoublee Admin/i);
+
+  const adminJs = await request(app).get('/admin/admin.js');
+  assert.equal(adminJs.status, 200);
+
+  const adminCss = await request(app).get('/admin/style.css');
+  assert.equal(adminCss.status, 200);
+
   const health = await request(app).get('/api/v1');
   assert.equal(health.status, 200);
   assert.equal(health.body.status, 'ok');
@@ -55,6 +68,7 @@ test('Health check, OpenAPI JSON, dan Swagger UI dapat diakses', async () => {
   const spec = await request(app).get('/api-docs.json');
   assert.equal(spec.status, 200);
   assert.equal(spec.body.openapi, '3.0.3');
+  assert.ok(spec.body.paths['/admin/stats']);
 
   const ui = await request(app).get('/api-docs/');
   assert.equal(ui.status, 200);
@@ -62,7 +76,6 @@ test('Health check, OpenAPI JSON, dan Swagger UI dapat diakses', async () => {
 });
 
 test('Auth: register, login gagal (401), login sukses, refresh token rotation, dan logout', async () => {
-  // Register User A
   const regA = await request(app).post('/api/v1/auth/register').send({
     name: 'User A',
     email: 'usera@example.com',
@@ -76,7 +89,6 @@ test('Auth: register, login gagal (401), login sukses, refresh token rotation, d
   userARefreshToken = regA.body.refresh_token;
   userAId = regA.body.user.id;
 
-  // Register User B (untuk uji isolasi kepemilikan)
   const regB = await request(app).post('/api/v1/auth/register').send({
     name: 'User B',
     email: 'userb@example.com',
@@ -85,7 +97,6 @@ test('Auth: register, login gagal (401), login sukses, refresh token rotation, d
   assert.equal(regB.status, 201);
   userBToken = regB.body.access_token;
 
-  // Login gagal -> 401 RFC 7807
   const badLogin = await request(app).post('/api/v1/auth/login').send({
     email: 'usera@example.com',
     password: 'salah-password',
@@ -93,7 +104,6 @@ test('Auth: register, login gagal (401), login sukses, refresh token rotation, d
   assert.equal(badLogin.status, 401);
   assert.match(badLogin.headers['content-type'], /problem\+json/);
 
-  // Login admin sukses
   const adminLogin = await request(app).post('/api/v1/auth/login').send({
     email: 'admin@adoublee.test',
     password: 'admin1234',
@@ -101,7 +111,6 @@ test('Auth: register, login gagal (401), login sukses, refresh token rotation, d
   assert.equal(adminLogin.status, 200);
   adminToken = adminLogin.body.access_token;
 
-  // Refresh token rotation
   const refreshed = await request(app).post('/api/v1/auth/refresh').send({
     refresh_token: userARefreshToken,
   });
@@ -109,7 +118,6 @@ test('Auth: register, login gagal (401), login sukses, refresh token rotation, d
   assert.ok(refreshed.body.access_token);
   assert.notEqual(refreshed.body.refresh_token, userARefreshToken);
 
-  // Token refresh lama tidak boleh dipakai lagi
   const reused = await request(app).post('/api/v1/auth/refresh').send({
     refresh_token: userARefreshToken,
   });
@@ -144,7 +152,6 @@ test('Sources CRUDS: upload CSV, upload XLSX, tolak ekstensi invalid, search, re
   assert.equal(uploadCsv.body.data.row_count, 3);
   sourceCsvId = uploadCsv.body.data.id;
 
-  // Upload XLSX
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Data');
   sheet.addRow(['id', 'email']);
@@ -159,21 +166,18 @@ test('Sources CRUDS: upload CSV, upload XLSX, tolak ekstensi invalid, search, re
   assert.equal(uploadXlsx.status, 201);
   assert.equal(uploadXlsx.body.data.row_count, 1);
 
-  // Tolak ekstensi tidak diizinkan (.txt)
   const invalidUpload = await request(app)
     .post('/api/v1/sources')
     .set('Authorization', `Bearer ${userAToken}`)
     .attach('file', Buffer.from('hello'), 'catatan.txt');
   assert.equal(invalidUpload.status, 422);
 
-  // Search source
   const searchRes = await request(app)
     .get('/api/v1/sources?search=pelanggan')
     .set('Authorization', `Bearer ${userAToken}`);
   assert.equal(searchRes.status, 200);
   assert.equal(searchRes.body.data.length, 1);
 
-  // Rename source
   const renameRes = await request(app)
     .patch(`/api/v1/sources/${sourceCsvId}`)
     .set('Authorization', `Bearer ${userAToken}`)
@@ -181,7 +185,6 @@ test('Sources CRUDS: upload CSV, upload XLSX, tolak ekstensi invalid, search, re
   assert.equal(renameRes.status, 200);
   assert.equal(renameRes.body.data.name, 'Pelanggan Utama');
 
-  // Isolasi kepemilikan: User B tidak boleh akses source milik User A -> 404
   const crossAccess = await request(app)
     .get(`/api/v1/sources/${sourceCsvId}`)
     .set('Authorization', `Bearer ${userBToken}`);
@@ -232,7 +235,6 @@ test('Analyses & Reports CRUDS: deteksi duplikat akurat, groups, export CSV, his
   analysisId = createAnalysis.body.data.id;
   reportId = createAnalysis.body.data.report_id;
 
-  // Cek detail laporan
   const reportRes = await request(app)
     .get(`/api/v1/reports/${reportId}`)
     .set('Authorization', `Bearer ${userAToken}`);
@@ -241,7 +243,6 @@ test('Analyses & Reports CRUDS: deteksi duplikat akurat, groups, export CSV, his
   assert.equal(reportRes.body.data.affected_row_count, 2);
   assert.equal(reportRes.body.data.ai_model, 'fake-ai-model');
 
-  // Cek groups
   const groupsRes = await request(app)
     .get(`/api/v1/reports/${reportId}/groups`)
     .set('Authorization', `Bearer ${userAToken}`);
@@ -249,7 +250,6 @@ test('Analyses & Reports CRUDS: deteksi duplikat akurat, groups, export CSV, his
   assert.equal(groupsRes.body.data.length, 1);
   assert.deepEqual(groupsRes.body.data[0].row_numbers, [1, 2]);
 
-  // Export CSV
   const exportRes = await request(app)
     .get(`/api/v1/reports/${reportId}/export?format=csv`)
     .set('Authorization', `Bearer ${userAToken}`);
@@ -257,7 +257,6 @@ test('Analyses & Reports CRUDS: deteksi duplikat akurat, groups, export CSV, his
   assert.match(exportRes.headers['content-type'], /text\/csv/);
   assert.match(exportRes.text, /key_value,row_count,row_numbers/);
 
-  // History
   const histRes = await request(app)
     .get('/api/v1/history')
     .set('Authorization', `Bearer ${userAToken}`);
@@ -287,28 +286,49 @@ test('Shares & Public Share: buat token, akses publik 200, revoke lalu akses jad
   shareId = createShare.body.share.id;
   sharePlainToken = createShare.body.token;
 
-  // Akses publik tanpa token Bearer
   const pubOk = await request(app).get(`/api/v1/public/shares/${sharePlainToken}`);
   assert.equal(pubOk.status, 200);
   assert.equal(pubOk.body.data.duplicate_group_count, 1);
 
-  // Revoke share
   const revokeRes = await request(app)
     .post(`/api/v1/shares/${shareId}/revoke`)
     .set('Authorization', `Bearer ${userAToken}`);
   assert.equal(revokeRes.status, 200);
   assert.equal(revokeRes.body.data.is_active, false);
 
-  // Akses ulang setelah revoke -> 404
   const pubAfterRevoke = await request(app).get(`/api/v1/public/shares/${sharePlainToken}`);
   assert.equal(pubAfterRevoke.status, 404);
 });
 
-test('Admin RBAC: user biasa ditolak (403), admin bisa kelola user & lihat audit log', async () => {
+test('Admin RBAC, stats, dan owner email pada monitoring resources', async () => {
   const forbidden = await request(app)
     .get('/api/v1/admin/users')
     .set('Authorization', `Bearer ${userAToken}`);
   assert.equal(forbidden.status, 403);
+
+  const forbiddenStats = await request(app)
+    .get('/api/v1/admin/stats')
+    .set('Authorization', `Bearer ${userAToken}`);
+  assert.equal(forbiddenStats.status, 403);
+
+  const statsRes = await request(app)
+    .get('/api/v1/admin/stats')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(statsRes.status, 200);
+  assert.equal(typeof statsRes.body.data.users, 'number');
+  assert.equal(typeof statsRes.body.data.sources, 'number');
+  assert.equal(typeof statsRes.body.data.analyses, 'number');
+  assert.equal(typeof statsRes.body.data.reports, 'number');
+  assert.equal(typeof statsRes.body.data.shares, 'number');
+  assert.equal(typeof statsRes.body.data.active_shares, 'number');
+  assert.equal(typeof statsRes.body.data.audit_logs, 'number');
+
+  const adminSources = await request(app)
+    .get('/api/v1/admin/sources')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminSources.status, 200);
+  assert.ok(adminSources.body.data.length > 0);
+  assert.equal(adminSources.body.data[0].user.email, 'usera@example.com');
 
   const adminUsers = await request(app)
     .get('/api/v1/admin/users?search=usera')
@@ -316,21 +336,18 @@ test('Admin RBAC: user biasa ditolak (403), admin bisa kelola user & lihat audit
   assert.equal(adminUsers.status, 200);
   assert.equal(adminUsers.body.data.length, 1);
 
-  // Admin menonaktifkan User A
   const toggleRes = await request(app)
     .post(`/api/v1/admin/users/${userAId}/toggle-active`)
     .set('Authorization', `Bearer ${adminToken}`);
   assert.equal(toggleRes.status, 200);
   assert.equal(toggleRes.body.data.is_active, false);
 
-  // Admin tidak boleh menonaktifkan akun sendiri -> 409
   const adminMe = await request(app).get('/api/v1/me').set('Authorization', `Bearer ${adminToken}`);
   const selfToggle = await request(app)
     .post(`/api/v1/admin/users/${adminMe.body.data.id}/toggle-active`)
     .set('Authorization', `Bearer ${adminToken}`);
   assert.equal(selfToggle.status, 409);
 
-  // Audit logs
   const logs = await request(app)
     .get('/api/v1/admin/audit-logs')
     .set('Authorization', `Bearer ${adminToken}`);

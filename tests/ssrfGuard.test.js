@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isBlockedIp, parseGoogleSheetsUrl, detectExtensionFromUrl } = require('../src/utils/ssrfGuard');
-const { detectDuplicates } = require('../src/utils/fileParser');
+const { isBlockedIp, parseGoogleSheetsUrl, detectExtensionFromUrl } = require('../utils/ssrfGuard');
+const { detectDuplicates } = require('../utils/fileParser');
 
 test('isBlockedIp memblokir IP privat, loopback, dan link-local', () => {
   assert.equal(isBlockedIp('127.0.0.1'), true);
