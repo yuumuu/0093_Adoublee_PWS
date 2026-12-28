@@ -204,9 +204,9 @@ erDiagram
 
 | Aktor | Keterangan |
 |---|---|
-| **Guest / Publik** | Pengunjung tanpa token JWT. Dapat mendaftar, login, melakukan rotasi refresh token, membuka dokumentasi (`/`, `/api-docs`), serta membaca laporan publik melalui token *share* aktif. |
-| **User (Terautentikasi)** | Pengguna berperan `user` dengan Bearer JWT valid. Seluruh sumber data, konfigurasi, analisis, laporan, dan *share* terisolasi per `user_id` miliknya sendiri. |
-| **Admin (RBAC)** | Pengguna berperan `admin` yang memiliki akses penuh untuk melihat & mengelola seluruh data lintas pengguna, baik lewat endpoint utama (`/sources`, `/configs`, `/analyses`, `/reports`, `/shares`, `/history`) maupun konsol `/admin` dan endpoint `/api/v1/admin/*` (termasuk `/admin/configs`). |
+| **Guest / Publik** | Pengunjung tanpa token JWT. Hanya dapat mendaftar (`UC-01`), login (`UC-02`), membuka dokumentasi (`/`, `/api-docs`), serta membaca laporan publik melalui token *share* aktif (`UC-19`). Tidak dapat melakukan rotasi *refresh token* sebelum memiliki sesi terautentikasi. |
+| **User (Terautentikasi)** | Pengguna berperan `user` dengan Bearer JWT valid. Memiliki akses terisolasi per `user_id` miliknya sendiri untuk rotasi token, logout, profil, riwayat, sumber data, konfigurasi, analisis, laporan, dan tautan *share*. |
+| **Admin (RBAC)** | Pengguna berperan `admin` yang **mewarisi seluruh kapabilitas `User`** (relasi generalisasi `Admin -> User`) dengan cakupan lintas pengguna di endpoint utama (`/sources`, `/configs`, `/analyses`, `/reports`, `/shares`, `/history`), ditambah fitur administratif khusus di konsol `/admin` dan `/api/v1/admin/*` (statistik triage, kelola akun, monitoring resource termasuk analisis yang disembunyikan user dari riwayat, serta audit logs). |
 
 ### Diagram Use Case
 
@@ -215,6 +215,8 @@ flowchart LR
   Guest["Guest / Publik"]
   User["User (Terautentikasi)"]
   Admin["Admin (RBAC)"]
+
+  Admin -. "mewarisi hak akses" .-> User
 
   subgraph System["Sistem Adoublee REST API"]
     subgraph AuthMod["Autentikasi & Profil"]
@@ -229,15 +231,15 @@ flowchart LR
     subgraph DataMod["Sumber Data & Konfigurasi"]
       UC07(["UC-07: Unggah CSV / XLSX"])
       UC08(["UC-08: Daftar Tautan HTTPS / Sheets"])
-      UC09(["UC-09: CRUDS Sumber Data"])
+      UC09(["UC-09: Kelola & Cari Sumber Data (RUDS)"])
       UC10(["UC-10: CRUDS Konfigurasi Deteksi"])
     end
 
     subgraph AnaMod["Analisis & Laporan"]
       UC11(["UC-11: Jalankan Analisis Duplikat"])
-      UC12(["UC-12: CRUDS Analisis"])
+      UC12(["UC-12: Kelola & Cari Analisis (RUDS)"])
       UC13(["UC-13: Retry Analisis Failed"])
-      UC14(["UC-14: CRUDS Laporan"])
+      UC14(["UC-14: Kelola & Cari Laporan (RUDS)"])
       UC15(["UC-15: Lihat Grup Duplikat"])
       UC16(["UC-16: Ekspor Laporan CSV"])
     end
@@ -258,7 +260,6 @@ flowchart LR
 
   Guest --> UC01
   Guest --> UC02
-  Guest --> UC03
   Guest --> UC19
 
   User --> UC03
@@ -271,20 +272,19 @@ flowchart LR
   User --> UC10
   User --> UC11
   User --> UC12
-  User --> UC13
   User --> UC14
-  User --> UC15
-  User --> UC16
   User --> UC17
-  User --> UC18
 
-  Admin --> UC03
-  Admin --> UC04
-  Admin --> UC05
   Admin --> UC20
   Admin --> UC21
   Admin --> UC22
   Admin --> UC23
+
+  UC13 -. "<<extend>>" .-> UC11
+  UC11 -. "menghasilkan otomatis" .-> UC14
+  UC15 -. "<<extend>>" .-> UC14
+  UC16 -. "<<extend>>" .-> UC14
+  UC18 -. "<<extend>>" .-> UC17
 ```
 
 ### Tabel Spesifikasi Use Case (`UC-01` s/d `UC-23`)
@@ -292,27 +292,27 @@ flowchart LR
 | ID | Use Case | Aktor | Endpoint API | Deskripsi / Aturan Bisnis |
 |---|---|---|---|---|
 | `UC-01` | Registrasi akun baru | Guest | `POST /api/v1/auth/register` | Membuat akun baru berperan `user`, validasi email unik, hash password `bcryptjs`, lalu menerbitkan pasangan token JWT. |
-| `UC-02` | Login & terbitkan JWT | Guest | `POST /api/v1/auth/login` | Verifikasi email/password dengan pembatasan login gagal (`loginRateLimiter`); mencatat `login.failed` ke `audit_logs` bila gagal. |
-| `UC-03` | Rotasi refresh token | Guest, User, Admin | `POST /api/v1/auth/refresh` | Menukar refresh token lama yang valid menjadi pasangan access/refresh token baru dan mencabut token lama. |
+| `UC-02` | Login & terbitkan JWT | Guest | `POST /api/v1/auth/login` | Verifikasi email/password dengan pembatasan login gagal (`loginRateLimiter`); mencatat `login.failed` ke `audit_logs` bila gagal. Setelah login berhasil, pengguna memperoleh sesi sebagai `User` atau `Admin`. |
+| `UC-03` | Rotasi refresh token | User, Admin | `POST /api/v1/auth/refresh` | Menukar refresh token lama yang valid menjadi pasangan access/refresh token baru dan mencabut token lama. |
 | `UC-04` | Logout & cabut sesi | User, Admin | `POST /api/v1/auth/logout` | Mencabut refresh token serta access token aktif milik pengguna (respons `204 No Content`). |
 | `UC-05` | Lihat & perbarui profil | User, Admin | `GET /api/v1/me`, `PATCH /api/v1/me` | Membaca profil akun saat ini atau memperbarui nama pengguna. |
-| `UC-06` | Kelola riwayat analisis | User | `GET /api/v1/history`, `DELETE /api/v1/history/:id` | Menampilkan riwayat analisis milik pengguna (mendukung *search* & paginasi) atau menyembunyikannya lewat `hidden_at`. |
-| `UC-07` | Unggah file CSV/XLSX | User | `POST /api/v1/sources` (`multipart/form-data`) | Validasi ekstensi `.csv`/`.xlsx` dan batas ukuran via `multer` v2; *parsing* kolom/jumlah baris lalu simpan ke storage / `file_content` base64. |
-| `UC-08` | Daftarkan tautan HTTPS / Google Sheets | User | `POST /api/v1/sources` (`application/json`) | Hanya mengizinkan URL `https://` yang lolos **SSRF Guard** (memblokir IP privat, loopback, link-local), lalu mengunduh & *parsing* tabel. |
-| `UC-09` | CRUDS sumber data | User | `GET / PATCH / DELETE /api/v1/sources*` | Daftar (filter `search`, `type`, `from`, `to`), detail, ubah nama, dan hapus sumber milik sendiri (tolak `409` jika ada analisis aktif). |
-| `UC-10` | CRUDS konfigurasi deteksi | User | `GET / POST / PATCH / DELETE /api/v1/configs*` | Menyimpan & mengelola `key_columns`, `normalize_case`, dan `normalize_trim` milik pengguna. |
-| `UC-11` | Jalankan analisis duplikat | User | `POST /api/v1/analyses` | Menjalankan deteksi duplikat dalam satu transaksi DB, opsional ringkasan AI (`ai_consent`), serta otomatis membuat `reports` dan `report_groups`. |
-| `UC-12` | CRUDS analisis | User | `GET / PATCH / DELETE /api/v1/analyses*` | Daftar (filter `search`, `status`, `source_id`), detail, ubah label/konfigurasi, dan hapus analisis beserta laporannya. |
-| `UC-13` | Ulangi analisis gagal | User | `POST /api/v1/analyses/:id/retry` | Memproses ulang analisis berstatus `failed` (mengembalikan `409` jika status bukan `failed`). |
-| `UC-14` | CRUDS laporan | User | `GET / PATCH / DELETE /api/v1/reports*` | Melihat daftar & detail laporan, memperbarui judul/catatan, atau menghapus laporan milik sendiri. |
-| `UC-15` | Lihat grup duplikat | User | `GET /api/v1/reports/:id/groups` | Menampilkan daftar kelompok duplikat beserta nomor barisnya (`row_numbers`) dengan fitur pencarian & paginasi. |
-| `UC-16` | Ekspor laporan CSV | User | `GET /api/v1/reports/:id/export?format=csv` | Mengunduh ringkasan kelompok duplikat dalam format berkas `text/csv`. |
-| `UC-17` | CRUDS tautan share | User | `GET / POST / PATCH / DELETE /api/v1/shares*` | Membuat tautan berbagi (`expires_in_days`: `1`, `7`, atau `30`; token asli hanya tampil sekali dan disimpan sebagai hash SHA-256), memperpanjang, atau menghapus. |
-| `UC-18` | Cabut tautan share aktif | User | `POST /api/v1/shares/:id/revoke` | Mengisi `revoked_at` sehingga tautan publik langsung tidak dapat diakses (`404`). |
+| `UC-06` | Kelola riwayat analisis | User, Admin | `GET /api/v1/history`, `DELETE /api/v1/history/:id` | Menampilkan riwayat analisis (mendukung *search* & paginasi). `DELETE /api/v1/history/:id` hanya menyembunyikan (`hidden_at`) dari riwayat/daftar analisis user biasa, namun data tetap terlihat di monitoring `Admin`. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-07` | Unggah file CSV/XLSX | User, Admin | `POST /api/v1/sources` (`multipart/form-data`) | Validasi ekstensi `.csv`/`.xlsx` dan batas ukuran via `multer` v2; *parsing* kolom/jumlah baris lalu simpan ke storage / `file_content` base64. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-08` | Daftarkan tautan HTTPS / Google Sheets | User, Admin | `POST /api/v1/sources` (`application/json`) | Hanya mengizinkan URL `https://` yang lolos **SSRF Guard** (memblokir IP privat, loopback, link-local), lalu mengunduh & *parsing* tabel. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-09` | Kelola & cari sumber data (RUDS) | User, Admin | `GET / PATCH / DELETE /api/v1/sources*` | Daftar (filter `search`, `type`, `from`, `to`), detail, ubah nama, dan hapus sumber (tolak `409` jika ada analisis aktif). Operasi Create dilakukan melalui `UC-07` atau `UC-08`. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-10` | CRUDS konfigurasi deteksi | User, Admin | `GET / POST / PATCH / DELETE /api/v1/configs*` | Menyimpan & mengelola `key_columns`, `normalize_case`, dan `normalize_trim`. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-11` | Jalankan analisis duplikat | User, Admin | `POST /api/v1/analyses` | Menjalankan deteksi duplikat dalam satu transaksi DB, opsional ringkasan AI (`ai_consent`), serta otomatis membuat `reports` dan `report_groups`. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-12` | Kelola & cari analisis (RUDS) | User, Admin | `GET / PATCH / DELETE /api/v1/analyses*` | Daftar (filter `search`, `status`, `source_id`), detail, ubah label/konfigurasi, dan hapus analisis beserta laporannya. Operasi Create dilakukan melalui `UC-11`; mengubah `config_id` via `PATCH` otomatis menjalankan ulang analisis (`runAnalysis`). (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-13` | Ulangi analisis gagal | User, Admin | `POST /api/v1/analyses/:id/retry` | Memproses ulang analisis berstatus `failed` (mengembalikan `409` jika status bukan `failed`). (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-14` | Kelola & cari laporan (RUDS) | User, Admin | `GET / PATCH / DELETE /api/v1/reports*` | Melihat daftar & detail laporan, memperbarui judul/catatan, atau menghapus laporan. Tidak ada endpoint `POST /reports` karena laporan dibuat otomatis oleh `UC-11`. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-15` | Lihat grup duplikat | User, Admin | `GET /api/v1/reports/:id/groups` | Menampilkan daftar kelompok duplikat beserta nomor barisnya (`row_numbers`) dengan fitur pencarian & paginasi. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-16` | Ekspor laporan CSV | User, Admin | `GET /api/v1/reports/:id/export?format=csv` | Mengunduh ringkasan kelompok duplikat dalam format berkas `text/csv`. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-17` | CRUDS tautan share | User, Admin | `GET / POST / PATCH / DELETE /api/v1/shares*` | Membuat tautan berbagi (`expires_in_days`: `1`, `7`, atau `30`; token asli hanya tampil sekali dan disimpan sebagai hash SHA-256), memperpanjang, atau menghapus. (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
+| `UC-18` | Cabut tautan share aktif | User, Admin | `POST /api/v1/shares/:id/revoke` | Mengisi `revoked_at` sehingga tautan publik langsung tidak dapat diakses (`404`). (`User` terisolasi per `user_id`; `Admin` lintas pengguna.) |
 | `UC-19` | Akses laporan publik | Guest | `GET /api/v1/public/shares/:token` | Membuka laporan publik tanpa login menggunakan token *share* aktif dan dibatasi per IP (`publicShareRateLimiter`). |
 | `UC-20` | Statistik & triage sistem | Admin | `GET /api/v1/admin/stats` | Mengambil ringkasan jumlah seluruh entitas (`users`, `sources`, `configs`, `analyses`, `reports`, `active_shares`, `audit_logs`). |
 | `UC-21` | Kelola akun pengguna | Admin | `GET / POST / PATCH / DELETE /api/v1/admin/users*`, `POST /api/v1/admin/users/:id/toggle-active` | Membuat akun baru, mencari/memfilter pengguna, mengubah status aktif (`is_active`), dan menghapus akun lintas pengguna. |
-| `UC-22` | Monitoring & kelola resource | Admin | `GET / PATCH / DELETE /api/v1/admin/{sources,configs,analyses,reports,shares}*`, `POST /api/v1/admin/shares/:id/revoke` | Memantau seluruh data lintas pengguna (filter `user_id`), *revoke* tautan share aktif, serta mengelola/menghapus resource bermasalah. Admin juga dapat mengakses endpoint utama (`/sources`, `/configs`, `/analyses`, `/reports`, `/shares`, `/history`) tanpa batasan `user_id`. |
+| `UC-22` | Monitoring & kelola resource | Admin | `GET / PATCH / DELETE /api/v1/admin/{sources,configs,analyses,reports,shares}*`, `POST /api/v1/admin/shares/:id/revoke` | Memantau seluruh data lintas pengguna (filter `user_id`), termasuk analisis yang disembunyikan user dari riwayat (`hidden_at`). Seluruh aksi mutasi resource oleh Admin (`PATCH`, `DELETE`, `revoke`) otomatis dicatat ke `audit_logs`. |
 | `UC-23` | Pantau catatan audit | Admin | `GET /api/v1/admin/audit-logs` | Membaca rekaman aktivitas & percobaan login gagal dengan filter `action` dan paginasi. |
 
 > **Catatan endpoint utilitas publik**: `GET /` (landing page / info JSON), `GET /api/v1` (status API), `GET /api-docs` (Swagger UI), `GET /api-docs.json` (spesifikasi OpenAPI), dan `GET /admin` (Admin Panel).
@@ -325,14 +325,14 @@ flowchart LR
    - Buat aturan deteksi kolom kunci & normalisasi (`UC-10`).
    - Jalankan analisis duplikat (`UC-11`) -> sistem menyimpan hasil di `analyses`, `reports`, dan `report_groups`.
    - Tinjau grup duplikat (`UC-15`), ekspor CSV (`UC-16`), atau buat tautan *share* publik (`UC-17`) untuk diakses Guest (`UC-19`).
-   - Jika analisis gagal (`failed`), perbaiki konfigurasi lalu jalankan ulang (`UC-13`).
+   - Jika analisis gagal (`failed`), ada 2 cara pemulihan: perbaiki isi konfigurasi (`PATCH /configs/:id`) lalu jalankan ulang (`UC-13`), atau ganti `config_id` melalui `PATCH /analyses/:id` (`UC-12`) yang langsung menjalankan ulang analisis secara otomatis.
 
 2. **Alur Monitoring oleh Admin**:
-   - Login melalui `/admin` atau `POST /api/v1/auth/login` menggunakan akun berperan `admin`.
+   - Login sebagai Admin melalui `/admin` atau `POST /api/v1/auth/login` (`UC-02`) menggunakan akun berperan `admin`.
    - Pantau ringkasan sistem, analisis terbaru, dan aktivitas audit pada halaman **Triage Operasional** (`UC-20`, `UC-23`).
    - Kelola akun pengguna (tambah, cari, nonaktifkan/aktifkan, hapus) di menu **Pengguna** (`UC-21`).
-   - Awasi data lintas pengguna, cabut tautan *share* aktif, atau hapus resource bermasalah di menu **Resources** (`UC-22`).
-   - Telusuri histori kejadian dan percobaan login gagal (`login.failed`) di menu **Audit Logs** (`UC-23`).
+   - Awasi data lintas pengguna (termasuk analisis yang disembunyikan user dari riwayat), cabut tautan *share* aktif, atau hapus resource bermasalah di menu **Resources** (`UC-22`). Seluruh aksi moderasi resource oleh Admin otomatis terekam di **Audit Logs**.
+   - Telusuri histori kejadian, aksi admin, dan percobaan login gagal (`login.failed`) di menu **Audit Logs** (`UC-23`).
 
 ---
 
