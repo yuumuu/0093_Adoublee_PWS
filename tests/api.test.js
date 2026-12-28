@@ -49,11 +49,17 @@ test.after(async () => {
 test('Landing page, Admin Panel, Health check, OpenAPI JSON, dan Swagger UI dapat diakses', async () => {
   const homeHtml = await request(app).get('/').set('Accept', 'text/html');
   assert.equal(homeHtml.status, 200);
-  assert.match(homeHtml.text, /Adoublee REST API/i);
+  assert.match(homeHtml.text, /Adoublee/i);
+
+  const landingJs = await request(app).get('/landing.js');
+  assert.equal(landingJs.status, 200);
+
+  const swaggerAutoAuthJs = await request(app).get('/swagger-auto-auth.js');
+  assert.equal(swaggerAutoAuthJs.status, 200);
 
   const adminHtml = await request(app).get('/admin');
   assert.equal(adminHtml.status, 200);
-  assert.match(adminHtml.text, /Adoublee Admin/i);
+  assert.match(adminHtml.text, /Konsol Admin/i);
 
   const adminJs = await request(app).get('/admin/admin.js');
   assert.equal(adminJs.status, 200);
@@ -69,10 +75,13 @@ test('Landing page, Admin Panel, Health check, OpenAPI JSON, dan Swagger UI dapa
   assert.equal(spec.status, 200);
   assert.equal(spec.body.openapi, '3.0.3');
   assert.ok(spec.body.paths['/admin/stats']);
+  assert.equal(spec.body.servers.length, 1);
+  assert.equal(spec.body.servers[0].url, '/api/v1');
 
   const ui = await request(app).get('/api-docs/');
   assert.equal(ui.status, 200);
   assert.match(ui.text, /swagger/i);
+  assert.match(ui.text, /swagger-auto-auth\.js/);
 });
 
 test('Auth: register, login gagal (401), login sukses, refresh token rotation, dan logout', async () => {
@@ -126,10 +135,17 @@ test('Auth: register, login gagal (401), login sukses, refresh token rotation, d
   userAToken = refreshed.body.access_token;
 });
 
-test('Profile /me dapat dibaca dan diperbarui', async () => {
+test('Profile /me dapat dibaca, diperbarui, dan toleran format header Bearer', async () => {
   const getRes = await request(app).get('/api/v1/me').set('Authorization', `Bearer ${userAToken}`);
   assert.equal(getRes.status, 200);
   assert.equal(getRes.body.data.email, 'usera@example.com');
+
+  // Toleran terhadap double Bearer dan tanda kutip dari copy-paste manual
+  const doubleBearer = await request(app)
+    .get('/api/v1/me')
+    .set('Authorization', `Bearer Bearer "${userAToken}"`);
+  assert.equal(doubleBearer.status, 200);
+  assert.equal(doubleBearer.body.data.email, 'usera@example.com');
 
   const patchRes = await request(app)
     .patch('/api/v1/me')

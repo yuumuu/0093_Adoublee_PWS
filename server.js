@@ -25,6 +25,9 @@ app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Hindari 404 favicon bawaan browser tanpa membuat ikon asumsi.
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+
 // Halaman Admin Panel ditaruh sebelum express.static agar /admin langsung 200 (tidak redirect 301 ke /admin/)
 app.get(['/admin', '/admin/'], (req, res) => {
   return res.sendFile(path.join(__dirname, 'public', 'admin', 'index.html'));

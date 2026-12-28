@@ -10,8 +10,6 @@ info:
 servers:
   - url: /api/v1
     description: Server aktif saat ini (lokal / Vercel)
-  - url: http://localhost:3000/api/v1
-    description: Local development server
 
 security:
   - bearerAuth: []
@@ -22,6 +20,10 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: >
+        Token JWT otomatis terpasang di Swagger UI setelah menjalankan POST /auth/login,
+        POST /auth/register, atau POST /auth/refresh. Jika mengisi manual, tempel nilai
+        access_token saja (tanpa kata Bearer dan tanpa tanda kutip).
 
   parameters:
     PageParam:
