@@ -4,8 +4,13 @@ const configService = require('../services/configService');
 const auditService = require('../services/auditService');
 
 async function index(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const pagination = parsePagination(req.query);
-  const result = await configService.list(req.user, { search: req.query.search }, pagination);
+  const filters = {
+    search: req.query.search,
+    user_id: req.query.user_id,
+  };
+  const result = await configService.list(req.user, filters, pagination, isAdmin);
   return res.status(200).json(result);
 }
 
@@ -36,7 +41,8 @@ async function store(req, res) {
 }
 
 async function show(req, res) {
-  const config = await configService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const config = await configService.findOwnedOrFail(req.user, req.params.id, isAdmin);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -50,7 +56,8 @@ async function show(req, res) {
 }
 
 async function update(req, res) {
-  const config = await configService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const config = await configService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const payload = {};
 
   if (req.body.name !== undefined) {
@@ -80,7 +87,8 @@ async function update(req, res) {
 }
 
 async function destroy(req, res) {
-  const config = await configService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const config = await configService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await configService.remove(config);
 
   await auditService.writeLog({

@@ -75,6 +75,7 @@ test('Landing page, Admin Panel, Health check, OpenAPI JSON, dan Swagger UI dapa
   assert.equal(spec.status, 200);
   assert.equal(spec.body.openapi, '3.0.3');
   assert.ok(spec.body.paths['/admin/stats']);
+  assert.ok(spec.body.paths['/admin/configs']);
   assert.equal(spec.body.servers.length, 1);
   assert.equal(spec.body.servers[0].url, '/api/v1');
 
@@ -369,6 +370,72 @@ test('Admin RBAC, stats, dan owner email pada monitoring resources', async () =>
     .set('Authorization', `Bearer ${adminToken}`);
   assert.equal(logs.status, 200);
   assert.ok(logs.body.data.length > 0);
+});
+
+test('Admin memiliki akses penuh lintas user di endpoint utama & /admin/configs tanpa merusak isolasi user', async () => {
+  const adminSources = await request(app)
+    .get('/api/v1/sources')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminSources.status, 200);
+  assert.ok(adminSources.body.data.some((s) => s.id === sourceCsvId));
+  assert.equal(adminSources.body.data.find((s) => s.id === sourceCsvId).user.email, 'usera@example.com');
+
+  const adminConfigs = await request(app)
+    .get('/api/v1/configs')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminConfigs.status, 200);
+  assert.ok(adminConfigs.body.data.some((c) => c.id === configId));
+
+  const adminCfgRoute = await request(app)
+    .get('/api/v1/admin/configs')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminCfgRoute.status, 200);
+  assert.ok(adminCfgRoute.body.data.some((c) => c.id === configId));
+
+  const adminAnalysisDetail = await request(app)
+    .get(`/api/v1/analyses/${analysisId}`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminAnalysisDetail.status, 200);
+  assert.equal(adminAnalysisDetail.body.data.id, analysisId);
+
+  const adminReports = await request(app)
+    .get('/api/v1/reports')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminReports.status, 200);
+  assert.ok(adminReports.body.data.some((r) => r.id === reportId));
+
+  const adminGroups = await request(app)
+    .get(`/api/v1/reports/${reportId}/groups`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminGroups.status, 200);
+  assert.equal(adminGroups.body.data.length, 1);
+
+  const adminExport = await request(app)
+    .get(`/api/v1/reports/${reportId}/export?format=csv`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminExport.status, 200);
+  assert.match(adminExport.headers['content-type'], /text\/csv/);
+
+  const adminShares = await request(app)
+    .get('/api/v1/shares')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminShares.status, 200);
+  assert.ok(adminShares.body.data.some((s) => s.id === shareId));
+
+  const userBForbiddenAdminCfg = await request(app)
+    .get('/api/v1/admin/configs')
+    .set('Authorization', `Bearer ${userBToken}`);
+  assert.equal(userBForbiddenAdminCfg.status, 403);
+
+  const userBCrossConfig = await request(app)
+    .get(`/api/v1/configs/${configId}`)
+    .set('Authorization', `Bearer ${userBToken}`);
+  assert.equal(userBCrossConfig.status, 404);
+
+  const userBCrossReport = await request(app)
+    .get(`/api/v1/reports/${reportId}`)
+    .set('Authorization', `Bearer ${userBToken}`);
+  assert.equal(userBCrossReport.status, 404);
 });
 
 test('Logout mencabut access token yang sedang dipakai', async () => {

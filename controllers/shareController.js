@@ -6,17 +6,20 @@ const auditService = require('../services/auditService');
 const ALLOWED_EXPIRE_DAYS = [1, 7, 30];
 
 async function index(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
     status: req.query.status,
+    user_id: req.query.user_id,
   };
 
-  const result = await shareService.list(req.user, filters, pagination);
+  const result = await shareService.list(req.user, filters, pagination, isAdmin);
   return res.status(200).json(result);
 }
 
 async function store(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const report_id = requirePositiveInt(req.body.report_id, 'report_id');
   const expires_in_days = requireEnum(
     Number(req.body.expires_in_days),
@@ -24,7 +27,7 @@ async function store(req, res) {
     ALLOWED_EXPIRE_DAYS
   );
 
-  const result = await shareService.create(req.user, { report_id, expires_in_days });
+  const result = await shareService.create(req.user, { report_id, expires_in_days }, isAdmin);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -38,7 +41,8 @@ async function store(req, res) {
 }
 
 async function show(req, res) {
-  const share = await shareService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const share = await shareService.findOwnedOrFail(req.user, req.params.id, isAdmin);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -52,7 +56,8 @@ async function show(req, res) {
 }
 
 async function update(req, res) {
-  const share = await shareService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const share = await shareService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const expires_in_days = requireEnum(
     Number(req.body.expires_in_days),
     'expires_in_days',
@@ -73,7 +78,8 @@ async function update(req, res) {
 }
 
 async function revoke(req, res) {
-  const share = await shareService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const share = await shareService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await shareService.revoke(share);
 
   await auditService.writeLog({
@@ -88,7 +94,8 @@ async function revoke(req, res) {
 }
 
 async function destroy(req, res) {
-  const share = await shareService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const share = await shareService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await shareService.remove(share);
 
   await auditService.writeLog({

@@ -4,19 +4,22 @@ const reportService = require('../services/reportService');
 const auditService = require('../services/auditService');
 
 async function index(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
     from: req.query.from,
     to: req.query.to,
+    user_id: req.query.user_id,
   };
 
-  const result = await reportService.list(req.user, filters, pagination);
+  const result = await reportService.list(req.user, filters, pagination, isAdmin);
   return res.status(200).json(result);
 }
 
 async function show(req, res) {
-  const report = await reportService.findOwnedOrFail(req.user, req.params.id, false, true);
+  const isAdmin = req.user.role === 'admin';
+  const report = await reportService.findOwnedOrFail(req.user, req.params.id, isAdmin, true);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -30,7 +33,8 @@ async function show(req, res) {
 }
 
 async function update(req, res) {
-  const report = await reportService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const report = await reportService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const payload = {};
 
   if (req.body.title !== undefined) {
@@ -54,7 +58,8 @@ async function update(req, res) {
 }
 
 async function destroy(req, res) {
-  const report = await reportService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const report = await reportService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await reportService.remove(report);
 
   await auditService.writeLog({
@@ -69,7 +74,8 @@ async function destroy(req, res) {
 }
 
 async function groups(req, res) {
-  const report = await reportService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const report = await reportService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const pagination = parsePagination(req.query);
   const result = await reportService.listGroups(report, { search: req.query.search }, pagination);
 
@@ -77,7 +83,8 @@ async function groups(req, res) {
 }
 
 async function exportReport(req, res) {
-  const report = await reportService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const report = await reportService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const format = req.query.format || 'csv';
   const csv = await reportService.exportCsv(report, format);
 

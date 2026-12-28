@@ -43,7 +43,7 @@ module.exports = (sequelize, DataTypes) => {
   };
 
   Config.prototype.toSafeJSON = function toSafeJSON() {
-    return {
+    const data = {
       id: this.id,
       user_id: this.user_id,
       name: this.name,
@@ -53,6 +53,12 @@ module.exports = (sequelize, DataTypes) => {
       created_at: this.createdAt,
       updated_at: this.updatedAt,
     };
+
+    if (this.user) {
+      data.user = { id: this.user.id, name: this.user.name, email: this.user.email };
+    }
+
+    return data;
   };
 
   return Config;

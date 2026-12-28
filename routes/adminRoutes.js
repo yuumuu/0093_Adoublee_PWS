@@ -24,6 +24,12 @@ router.get('/sources/:id', adminController.showSource);
 router.patch('/sources/:id', adminController.updateSource);
 router.delete('/sources/:id', adminController.deleteSource);
 
+// Configs
+router.get('/configs', adminController.listConfigs);
+router.get('/configs/:id', adminController.showConfig);
+router.patch('/configs/:id', adminController.updateConfig);
+router.delete('/configs/:id', adminController.deleteConfig);
+
 // Analyses
 router.get('/analyses', adminController.listAnalyses);
 router.get('/analyses/:id', adminController.showAnalysis);

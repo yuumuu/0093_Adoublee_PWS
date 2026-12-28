@@ -213,13 +213,15 @@ async function findOwnedOrFail(user, id, isAdmin = false) {
   return analysis;
 }
 
-async function createAndProcess(user, { source_id, config_id, label, ai_consent }) {
-  const source = await Source.findOne({ where: { id: Number(source_id), user_id: user.id } });
+async function createAndProcess(user, { source_id, config_id, label, ai_consent }, isAdmin = false) {
+  const sourceWhere = isAdmin ? { id: Number(source_id) } : { id: Number(source_id), user_id: user.id };
+  const source = await Source.findOne({ where: sourceWhere });
   if (!source) {
     throw AppError.notFound('Sumber data tidak ditemukan.');
   }
 
-  const config = await Config.findOne({ where: { id: Number(config_id), user_id: user.id } });
+  const configWhere = isAdmin ? { id: Number(config_id) } : { id: Number(config_id), user_id: user.id };
+  const config = await Config.findOne({ where: configWhere });
   if (!config) {
     throw AppError.notFound('Konfigurasi tidak ditemukan.');
   }

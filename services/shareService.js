@@ -86,8 +86,9 @@ async function findOwnedOrFail(user, id, isAdmin = false) {
   return share;
 }
 
-async function create(user, { report_id, expires_in_days }) {
-  const report = await Report.findOne({ where: { id: Number(report_id), user_id: user.id } });
+async function create(user, { report_id, expires_in_days }, isAdmin = false) {
+  const reportWhere = isAdmin ? { id: Number(report_id) } : { id: Number(report_id), user_id: user.id };
+  const report = await Report.findOne({ where: reportWhere });
   if (!report) {
     throw AppError.notFound('Laporan tidak ditemukan.');
   }

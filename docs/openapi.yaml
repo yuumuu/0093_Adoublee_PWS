@@ -55,6 +55,12 @@ components:
       required: true
       schema:
         type: integer
+    UserIdQueryParam:
+      name: user_id
+      in: query
+      schema:
+        type: integer
+      description: Filter berdasarkan ID pemilik (khusus role admin)
 
   schemas:
     Problem:
@@ -359,9 +365,10 @@ paths:
   /history:
     get:
       tags: [History]
-      summary: Daftar riwayat analisis pengguna
+      summary: Daftar riwayat analisis (admin melihat seluruh user)
       parameters:
         - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/UserIdQueryParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
       responses:
@@ -380,12 +387,13 @@ paths:
   /sources:
     get:
       tags: [Sources]
-      summary: Daftar sumber data (CRUDS)
+      summary: Daftar sumber data (CRUDS, admin melihat seluruh user)
       parameters:
         - $ref: '#/components/parameters/SearchParam'
         - name: type
           in: query
           schema: { type: string, enum: [file, link] }
+        - $ref: '#/components/parameters/UserIdQueryParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
       responses:
@@ -452,9 +460,10 @@ paths:
   /configs:
     get:
       tags: [Configs]
-      summary: Daftar konfigurasi deteksi duplikat (CRUDS)
+      summary: Daftar konfigurasi deteksi duplikat (CRUDS, admin melihat seluruh user)
       parameters:
         - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/UserIdQueryParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
       responses:
@@ -522,7 +531,7 @@ paths:
   /analyses:
     get:
       tags: [Analyses]
-      summary: Daftar analisis duplikasi (CRUDS)
+      summary: Daftar analisis duplikasi (CRUDS, admin melihat seluruh user)
       parameters:
         - $ref: '#/components/parameters/SearchParam'
         - name: status
@@ -531,6 +540,7 @@ paths:
         - name: source_id
           in: query
           schema: { type: integer }
+        - $ref: '#/components/parameters/UserIdQueryParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
       responses:
@@ -602,9 +612,10 @@ paths:
   /reports:
     get:
       tags: [Reports]
-      summary: Daftar laporan duplikasi (CRUDS)
+      summary: Daftar laporan duplikasi (CRUDS, admin melihat seluruh user)
       parameters:
         - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/UserIdQueryParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
       responses:
@@ -675,12 +686,13 @@ paths:
   /shares:
     get:
       tags: [Shares]
-      summary: Daftar tautan berbagi (CRUDS)
+      summary: Daftar tautan berbagi (CRUDS, admin melihat seluruh user)
       parameters:
         - $ref: '#/components/parameters/SearchParam'
         - name: status
           in: query
           schema: { type: string, example: active }
+        - $ref: '#/components/parameters/UserIdQueryParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
       responses:
@@ -841,26 +853,238 @@ paths:
     get:
       tags: [Admin]
       summary: Daftar seluruh sumber data (semua user)
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - name: type
+          in: query
+          schema: { type: string, enum: [file, link] }
+        - $ref: '#/components/parameters/UserIdQueryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
       responses:
         '200': { description: Daftar sumber }
+        '403': { $ref: '#/components/responses/Problem403' }
+  /admin/sources/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail sumber data (semua user)
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200': { description: Detail sumber }
+        '404': { $ref: '#/components/responses/Problem404' }
+    patch:
+      tags: [Admin]
+      summary: Ubah nama sumber data oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '200': { description: Sumber diperbarui }
+    delete:
+      tags: [Admin]
+      summary: Hapus sumber data oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204': { description: Sumber dihapus }
+        '409': { $ref: '#/components/responses/Problem409' }
+  /admin/configs:
+    get:
+      tags: [Admin]
+      summary: Daftar seluruh konfigurasi deteksi (semua user)
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/UserIdQueryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        '200': { description: Daftar konfigurasi }
+        '403': { $ref: '#/components/responses/Problem403' }
+  /admin/configs/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail konfigurasi deteksi (semua user)
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200': { description: Detail konfigurasi }
+        '404': { $ref: '#/components/responses/Problem404' }
+    patch:
+      tags: [Admin]
+      summary: Perbarui konfigurasi deteksi oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                key_columns:
+                  type: array
+                  items: { type: string }
+                normalize_case: { type: boolean }
+                normalize_trim: { type: boolean }
+      responses:
+        '200': { description: Konfigurasi diperbarui }
+    delete:
+      tags: [Admin]
+      summary: Hapus konfigurasi deteksi oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204': { description: Konfigurasi dihapus }
   /admin/analyses:
     get:
       tags: [Admin]
       summary: Daftar seluruh analisis (semua user)
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - name: status
+          in: query
+          schema: { type: string, enum: [queued, processing, done, failed] }
+        - name: source_id
+          in: query
+          schema: { type: integer }
+        - $ref: '#/components/parameters/UserIdQueryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
       responses:
         '200': { description: Daftar analisis }
+        '403': { $ref: '#/components/responses/Problem403' }
+  /admin/analyses/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail analisis (semua user)
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200': { description: Detail analisis }
+        '404': { $ref: '#/components/responses/Problem404' }
+    patch:
+      tags: [Admin]
+      summary: Perbarui label atau konfigurasi analisis oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: { type: string }
+                config_id: { type: integer }
+      responses:
+        '200': { description: Analisis diperbarui }
+        '409': { $ref: '#/components/responses/Problem409' }
+    delete:
+      tags: [Admin]
+      summary: Hapus analisis beserta laporannya oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204': { description: Analisis dihapus }
+        '409': { $ref: '#/components/responses/Problem409' }
   /admin/reports:
     get:
       tags: [Admin]
       summary: Daftar seluruh laporan (semua user)
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/UserIdQueryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
       responses:
         '200': { description: Daftar laporan }
+        '403': { $ref: '#/components/responses/Problem403' }
+  /admin/reports/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail laporan beserta grup duplikat (semua user)
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200': { description: Detail laporan }
+        '404': { $ref: '#/components/responses/Problem404' }
+    patch:
+      tags: [Admin]
+      summary: Perbarui judul atau catatan laporan oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                notes: { type: string, nullable: true }
+      responses:
+        '200': { description: Laporan diperbarui }
+    delete:
+      tags: [Admin]
+      summary: Hapus laporan oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204': { description: Laporan dihapus }
   /admin/shares:
     get:
       tags: [Admin]
       summary: Daftar seluruh share (semua user)
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - name: status
+          in: query
+          schema: { type: string, example: active }
+        - $ref: '#/components/parameters/UserIdQueryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
       responses:
         '200': { description: Daftar share }
+        '403': { $ref: '#/components/responses/Problem403' }
+  /admin/shares/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail share (semua user)
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200': { description: Detail share }
+        '404': { $ref: '#/components/responses/Problem404' }
+    patch:
+      tags: [Admin]
+      summary: Perpanjang masa berlaku share oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expires_in_days]
+              properties:
+                expires_in_days: { type: integer, enum: [1, 7, 30], example: 30 }
+      responses:
+        '200': { description: Share diperbarui }
+    delete:
+      tags: [Admin]
+      summary: Hapus share oleh admin
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204': { description: Share dihapus }
   /admin/shares/{id}/revoke:
     post:
       tags: [Admin]

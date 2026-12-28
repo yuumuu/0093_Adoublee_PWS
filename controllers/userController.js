@@ -14,15 +14,17 @@ async function updateMe(req, res) {
 }
 
 async function getHistory(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
     source_id: req.query.source_id,
     from: req.query.from,
     to: req.query.to,
+    user_id: req.query.user_id,
   };
 
-  const result = await analysisService.list(req.user, filters, pagination);
+  const result = await analysisService.list(req.user, filters, pagination, isAdmin);
   await auditService.writeLog({
     actorId: req.user.id,
     action: 'history.viewed',
@@ -35,7 +37,8 @@ async function getHistory(req, res) {
 }
 
 async function deleteHistory(req, res) {
-  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await analysisService.hideFromHistory(analysis);
 
   await auditService.writeLog({

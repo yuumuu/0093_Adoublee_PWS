@@ -5,15 +5,17 @@ const sourceService = require('../services/sourceService');
 const auditService = require('../services/auditService');
 
 async function index(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
     type: req.query.type,
     from: req.query.from,
     to: req.query.to,
+    user_id: req.query.user_id,
   };
 
-  const result = await sourceService.list(req.user, filters, pagination);
+  const result = await sourceService.list(req.user, filters, pagination, isAdmin);
   return res.status(200).json(result);
 }
 
@@ -40,7 +42,8 @@ async function store(req, res) {
 }
 
 async function show(req, res) {
-  const source = await sourceService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const source = await sourceService.findOwnedOrFail(req.user, req.params.id, isAdmin);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -54,7 +57,8 @@ async function show(req, res) {
 }
 
 async function update(req, res) {
-  const source = await sourceService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const source = await sourceService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const name = requireString(req.body.name, 'name');
 
   await sourceService.rename(source, name);
@@ -71,7 +75,8 @@ async function update(req, res) {
 }
 
 async function destroy(req, res) {
-  const source = await sourceService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const source = await sourceService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await sourceService.remove(source);
 
   await auditService.writeLog({

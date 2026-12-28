@@ -4,6 +4,7 @@ const analysisService = require('../services/analysisService');
 const auditService = require('../services/auditService');
 
 async function index(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const pagination = parsePagination(req.query);
   const filters = {
     search: req.query.search,
@@ -11,25 +12,31 @@ async function index(req, res) {
     source_id: req.query.source_id,
     from: req.query.from,
     to: req.query.to,
+    user_id: req.query.user_id,
   };
 
-  const result = await analysisService.list(req.user, filters, pagination);
+  const result = await analysisService.list(req.user, filters, pagination, isAdmin);
   return res.status(200).json(result);
 }
 
 async function store(req, res) {
+  const isAdmin = req.user.role === 'admin';
   const source_id = requirePositiveInt(req.body.source_id, 'source_id');
   const config_id = requirePositiveInt(req.body.config_id, 'config_id');
   const label = optionalString(req.body.label, 'label', { min: 1 });
   const ai_consent =
     req.body.ai_consent !== undefined ? requireBoolean(req.body.ai_consent, 'ai_consent') : false;
 
-  const analysis = await analysisService.createAndProcess(req.user, {
-    source_id,
-    config_id,
-    label,
-    ai_consent,
-  });
+  const analysis = await analysisService.createAndProcess(
+    req.user,
+    {
+      source_id,
+      config_id,
+      label,
+      ai_consent,
+    },
+    isAdmin
+  );
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -43,7 +50,8 @@ async function store(req, res) {
 }
 
 async function show(req, res) {
-  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, isAdmin);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -57,7 +65,8 @@ async function show(req, res) {
 }
 
 async function update(req, res) {
-  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const payload = {};
 
   if (req.body.label !== undefined) {
@@ -67,7 +76,7 @@ async function update(req, res) {
     payload.config_id = requirePositiveInt(req.body.config_id, 'config_id');
   }
 
-  const updated = await analysisService.update(req.user, analysis, payload);
+  const updated = await analysisService.update(req.user, analysis, payload, isAdmin);
 
   await auditService.writeLog({
     actorId: req.user.id,
@@ -81,7 +90,8 @@ async function update(req, res) {
 }
 
 async function destroy(req, res) {
-  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   await analysisService.remove(analysis);
 
   await auditService.writeLog({
@@ -96,7 +106,8 @@ async function destroy(req, res) {
 }
 
 async function retry(req, res) {
-  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id);
+  const isAdmin = req.user.role === 'admin';
+  const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, isAdmin);
   const retried = await analysisService.retry(analysis);
 
   await auditService.writeLog({

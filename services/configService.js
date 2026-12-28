@@ -1,16 +1,27 @@
-const { Config, sequelize } = require('../models');
+const { Config, User, sequelize } = require('../models');
 const AppError = require('../utils/AppError');
 const { formatPaginatedResponse, getLikeOperator } = require('../utils/pagination');
 
-async function list(user, filters = {}, pagination = { page: 1, perPage: 20, limit: 20, offset: 0 }) {
-  const where = { user_id: user.id };
+async function list(user, filters = {}, pagination = { page: 1, perPage: 20, limit: 20, offset: 0 }, isAdmin = false) {
+  const where = {};
+  if (!isAdmin) {
+    where.user_id = user.id;
+  } else if (filters.user_id) {
+    where.user_id = Number(filters.user_id);
+  }
+
   if (filters.search) {
     const likeOp = getLikeOperator(sequelize);
     where.name = { [likeOp]: `%${filters.search}%` };
   }
 
+  const include = isAdmin
+    ? [{ model: User, as: 'user', attributes: ['id', 'name', 'email'] }]
+    : [];
+
   const { count, rows } = await Config.findAndCountAll({
     where,
+    include,
     order: [['id', 'DESC']],
     limit: pagination.limit,
     offset: pagination.offset,
@@ -24,8 +35,12 @@ async function list(user, filters = {}, pagination = { page: 1, perPage: 20, lim
   );
 }
 
-async function findOwnedOrFail(user, id) {
-  const config = await Config.findOne({ where: { id: Number(id), user_id: user.id } });
+async function findOwnedOrFail(user, id, isAdmin = false) {
+  const where = isAdmin ? { id: Number(id) } : { id: Number(id), user_id: user.id };
+  const include = isAdmin
+    ? [{ model: User, as: 'user', attributes: ['id', 'name', 'email'] }]
+    : [];
+  const config = await Config.findOne({ where, include });
   if (!config) {
     throw AppError.notFound('Konfigurasi tidak ditemukan.');
   }

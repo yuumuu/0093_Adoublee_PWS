@@ -8,10 +8,12 @@ const {
   requireEnum,
   requireBoolean,
   requirePositiveInt,
+  requireArrayOfStrings,
 } = require('../utils/validators');
 const { parsePagination } = require('../utils/pagination');
 const userService = require('../services/userService');
 const sourceService = require('../services/sourceService');
+const configService = require('../services/configService');
 const analysisService = require('../services/analysisService');
 const reportService = require('../services/reportService');
 const shareService = require('../services/shareService');
@@ -162,6 +164,41 @@ async function deleteSource(req, res) {
   return res.status(204).send();
 }
 
+// ================= ADMIN: CONFIGS =================
+async function listConfigs(req, res) {
+  const pagination = parsePagination(req.query);
+  const result = await configService.list(req.user, req.query, pagination, true);
+  return res.status(200).json(result);
+}
+
+async function showConfig(req, res) {
+  const config = await configService.findOwnedOrFail(req.user, req.params.id, true);
+  return res.status(200).json({ data: config.toSafeJSON() });
+}
+
+async function updateConfig(req, res) {
+  const config = await configService.findOwnedOrFail(req.user, req.params.id, true);
+  const payload = {};
+  if (req.body.name !== undefined) payload.name = optionalString(req.body.name, 'name', { min: 1 });
+  if (req.body.key_columns !== undefined) {
+    payload.key_columns = requireArrayOfStrings(req.body.key_columns, 'key_columns', { minItems: 1 });
+  }
+  if (req.body.normalize_case !== undefined) {
+    payload.normalize_case = requireBoolean(req.body.normalize_case, 'normalize_case');
+  }
+  if (req.body.normalize_trim !== undefined) {
+    payload.normalize_trim = requireBoolean(req.body.normalize_trim, 'normalize_trim');
+  }
+  await configService.update(config, payload);
+  return res.status(200).json({ data: config.toSafeJSON() });
+}
+
+async function deleteConfig(req, res) {
+  const config = await configService.findOwnedOrFail(req.user, req.params.id, true);
+  await configService.remove(config);
+  return res.status(204).send();
+}
+
 // ================= ADMIN: ANALYSES =================
 async function listAnalyses(req, res) {
   const pagination = parsePagination(req.query);
@@ -269,6 +306,10 @@ module.exports = {
   showSource,
   updateSource,
   deleteSource,
+  listConfigs,
+  showConfig,
+  updateConfig,
+  deleteConfig,
   listAnalyses,
   showAnalysis,
   updateAnalysis,
