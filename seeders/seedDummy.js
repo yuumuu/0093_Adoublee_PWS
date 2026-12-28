@@ -148,6 +148,16 @@ async function seedDummy() {
       '6,SKU-KEYBOARD-04,Gudang B',
     ].join('\n');
 
+    const csvAdminAudit = [
+      'id,nama,email',
+      '1,Tim Operasional,operasional@adoublee.test',
+      '2,Admin Utama,admin@adoublee.test',
+      '3,Support Desk,support@adoublee.test',
+      '4,Tim Ops,  OPERASIONAL@adoublee.test  ',
+      '5,Finance,finance@adoublee.test',
+      '6,QA Engineer,qa@adoublee.test',
+    ].join('\n');
+
     const sourceSpecs = [
       {
         user_id: rina.id,
@@ -201,6 +211,19 @@ async function seedDummy() {
         row_count: 12,
         status: 'ready',
       },
+      {
+        user_id: admin.id,
+        type: 'file',
+        name: 'data-audit-pengguna-admin',
+        original_name: 'data-audit-pengguna-admin.csv',
+        storage_path: null,
+        file_content: toBase64(csvAdminAudit),
+        source_url: null,
+        sheet_gid: null,
+        columns: ['id', 'nama', 'email'],
+        row_count: 6,
+        status: 'ready',
+      },
     ];
 
     const sources = {};
@@ -239,6 +262,13 @@ async function seedDummy() {
         user_id: dimas.id,
         name: 'Cek Kolom Tidak Ada',
         key_columns: ['kolom_tidak_ada'],
+        normalize_case: true,
+        normalize_trim: true,
+      },
+      {
+        user_id: admin.id,
+        name: 'Cek Email Audit Admin',
+        key_columns: ['email'],
         normalize_case: true,
         normalize_trim: true,
       },
@@ -303,6 +333,18 @@ async function seedDummy() {
         started_at: new Date(now - 5 * 60 * 60 * 1000),
         finished_at: new Date(now - 5 * 60 * 60 * 1000 + 500),
       },
+      {
+        user_id: admin.id,
+        source_id: sources['data-audit-pengguna-admin'].id,
+        config_id: configs['Cek Email Audit Admin'].id,
+        label: 'Audit Duplikasi Akun Internal Admin',
+        status: 'done',
+        ai_consent_at: new Date(now - 4 * 60 * 60 * 1000),
+        error_message: null,
+        hidden_at: null,
+        started_at: new Date(now - 4 * 60 * 60 * 1000),
+        finished_at: new Date(now - 4 * 60 * 60 * 1000 + 2100),
+      },
     ];
 
     const analyses = {};
@@ -344,6 +386,16 @@ async function seedDummy() {
         summary: 'Ditemukan 1 kelompok duplikasi SKU yang melibatkan 3 baris inventaris.',
         duplicate_group_count: 1,
         affected_row_count: 3,
+        ai_model: 'fake-ai-model',
+      },
+      {
+        analysis_id: analyses['Audit Duplikasi Akun Internal Admin'].id,
+        user_id: admin.id,
+        title: 'Audit Duplikasi Akun Internal Admin',
+        notes: 'Email operasional muncul ganda pada data akun internal.',
+        summary: 'Ditemukan 1 kelompok duplikasi email yang melibatkan 2 baris akun internal.',
+        duplicate_group_count: 1,
+        affected_row_count: 2,
         ai_model: 'fake-ai-model',
       },
     ];
@@ -389,6 +441,12 @@ async function seedDummy() {
         row_numbers: [1, 2, 5],
         row_count: 3,
       },
+      {
+        report_id: reports['Audit Duplikasi Akun Internal Admin'].id,
+        key_value: 'operasional@adoublee.test',
+        row_numbers: [1, 4],
+        row_count: 2,
+      },
     ];
 
     for (const spec of groupSpecs) {
@@ -427,6 +485,13 @@ async function seedDummy() {
         token_hash: sha256('demo-share-revoked-2026'),
         expires_at: new Date(now + 7 * dayMs),
         revoked_at: new Date(now - 12 * 60 * 60 * 1000),
+      },
+      {
+        user_id: admin.id,
+        report_id: reports['Audit Duplikasi Akun Internal Admin'].id,
+        token_hash: sha256('demo-share-admin-2026'),
+        expires_at: new Date(now + 30 * dayMs),
+        revoked_at: null,
       },
     ];
 
@@ -497,6 +562,7 @@ async function seedDummy() {
     console.log('[SEED DUMMY] Selesai. Ringkasan jumlah baris:');
     console.table(summary);
     console.log('[DEMO SHARE] /api/v1/public/shares/demo-share-mahasiswa-2026');
+    console.log('[DEMO SHARE ADMIN] /api/v1/public/shares/demo-share-admin-2026');
     console.log('[DEMO USER]  rina.kusuma@kampus.ac.id / password123');
     console.log(`[DEMO ADMIN] ${env.admin.email} / (sesuai ADMIN_PASSWORD di .env)`);
   } catch (err) {
