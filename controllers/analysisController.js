@@ -13,6 +13,7 @@ async function index(req, res) {
     from: req.query.from,
     to: req.query.to,
     user_id: req.query.user_id,
+    include_hidden: isAdmin,
   };
 
   const result = await analysisService.list(req.user, filters, pagination, isAdmin);

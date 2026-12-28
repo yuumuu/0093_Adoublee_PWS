@@ -142,7 +142,10 @@ async function runAnalysis(analysis) {
 }
 
 async function list(user, filters = {}, pagination = { page: 1, perPage: 20, limit: 20, offset: 0 }, isAdmin = false) {
-  const where = { hidden_at: null };
+  const where = {};
+  if (!filters.include_hidden) {
+    where.hidden_at = null;
+  }
   if (!isAdmin) {
     where.user_id = user.id;
   } else if (filters.user_id) {

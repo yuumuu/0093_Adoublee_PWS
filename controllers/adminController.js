@@ -155,12 +155,30 @@ async function updateSource(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id, true);
   const name = requireString(req.body.name, 'name');
   await sourceService.rename(source, name);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.source.updated',
+    targetType: 'Source',
+    targetId: source.id,
+    ip: req.ip,
+  });
+
   return res.status(200).json({ data: source.toSafeJSON() });
 }
 
 async function deleteSource(req, res) {
   const source = await sourceService.findOwnedOrFail(req.user, req.params.id, true);
   await sourceService.remove(source);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.source.deleted',
+    targetType: 'Source',
+    targetId: source.id,
+    ip: req.ip,
+  });
+
   return res.status(204).send();
 }
 
@@ -190,19 +208,42 @@ async function updateConfig(req, res) {
     payload.normalize_trim = requireBoolean(req.body.normalize_trim, 'normalize_trim');
   }
   await configService.update(config, payload);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.config.updated',
+    targetType: 'Config',
+    targetId: config.id,
+    ip: req.ip,
+  });
+
   return res.status(200).json({ data: config.toSafeJSON() });
 }
 
 async function deleteConfig(req, res) {
   const config = await configService.findOwnedOrFail(req.user, req.params.id, true);
   await configService.remove(config);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.config.deleted',
+    targetType: 'Config',
+    targetId: config.id,
+    ip: req.ip,
+  });
+
   return res.status(204).send();
 }
 
 // ================= ADMIN: ANALYSES =================
 async function listAnalyses(req, res) {
   const pagination = parsePagination(req.query);
-  const result = await analysisService.list(req.user, req.query, pagination, true);
+  const result = await analysisService.list(
+    req.user,
+    { ...req.query, include_hidden: true },
+    pagination,
+    true
+  );
   return res.status(200).json(result);
 }
 
@@ -218,12 +259,30 @@ async function updateAnalysis(req, res) {
   if (req.body.config_id !== undefined) payload.config_id = requirePositiveInt(req.body.config_id, 'config_id');
 
   const updated = await analysisService.update(req.user, analysis, payload, true);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.analysis.updated',
+    targetType: 'Analysis',
+    targetId: updated.id,
+    ip: req.ip,
+  });
+
   return res.status(200).json({ data: updated.toSafeJSON() });
 }
 
 async function deleteAnalysis(req, res) {
   const analysis = await analysisService.findOwnedOrFail(req.user, req.params.id, true);
   await analysisService.remove(analysis);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.analysis.deleted',
+    targetType: 'Analysis',
+    targetId: analysis.id,
+    ip: req.ip,
+  });
+
   return res.status(204).send();
 }
 
@@ -247,12 +306,30 @@ async function updateReport(req, res) {
     payload.notes = req.body.notes === null ? null : optionalString(req.body.notes, 'notes', { max: 5000 });
   }
   await reportService.update(report, payload);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.report.updated',
+    targetType: 'Report',
+    targetId: report.id,
+    ip: req.ip,
+  });
+
   return res.status(200).json({ data: report.toSafeJSON() });
 }
 
 async function deleteReport(req, res) {
   const report = await reportService.findOwnedOrFail(req.user, req.params.id, true);
   await reportService.remove(report);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.report.deleted',
+    targetType: 'Report',
+    targetId: report.id,
+    ip: req.ip,
+  });
+
   return res.status(204).send();
 }
 
@@ -272,18 +349,45 @@ async function updateShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   const expires_in_days = requireEnum(Number(req.body.expires_in_days), 'expires_in_days', [1, 7, 30]);
   await shareService.update(share, { expires_in_days });
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.share.updated',
+    targetType: 'Share',
+    targetId: share.id,
+    ip: req.ip,
+  });
+
   return res.status(200).json({ data: share.toSafeJSON() });
 }
 
 async function revokeShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   await shareService.revoke(share);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.share.revoked',
+    targetType: 'Share',
+    targetId: share.id,
+    ip: req.ip,
+  });
+
   return res.status(200).json({ data: share.toSafeJSON() });
 }
 
 async function deleteShare(req, res) {
   const share = await shareService.findOwnedOrFail(req.user, req.params.id, true);
   await shareService.remove(share);
+
+  await auditService.writeLog({
+    actorId: req.user.id,
+    action: 'admin.share.deleted',
+    targetType: 'Share',
+    targetId: share.id,
+    ip: req.ip,
+  });
+
   return res.status(204).send();
 }
 

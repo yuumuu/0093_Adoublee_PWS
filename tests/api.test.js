@@ -436,6 +436,43 @@ test('Admin memiliki akses penuh lintas user di endpoint utama & /admin/configs 
     .get(`/api/v1/reports/${reportId}`)
     .set('Authorization', `Bearer ${userBToken}`);
   assert.equal(userBCrossReport.status, 404);
+
+  // Analisis yang sudah di-hide user dari /history tetap terlihat bagi Admin.
+  const adminAnalysesList = await request(app)
+    .get('/api/v1/admin/analyses')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminAnalysesList.status, 200);
+  assert.ok(adminAnalysesList.body.data.some((a) => a.id === analysisId));
+
+  const adminMainAnalyses = await request(app)
+    .get('/api/v1/analyses')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminMainAnalyses.status, 200);
+  assert.ok(adminMainAnalyses.body.data.some((a) => a.id === analysisId));
+
+  // Aksi mutasi resource oleh Admin tercatat ke audit_logs.
+  const adminRenameSource = await request(app)
+    .patch(`/api/v1/admin/sources/${sourceCsvId}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Pelanggan Utama (Admin)' });
+  assert.equal(adminRenameSource.status, 200);
+
+  const adminRevokeShare = await request(app)
+    .post(`/api/v1/admin/shares/${shareId}/revoke`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminRevokeShare.status, 200);
+
+  const sourceUpdatedLogs = await request(app)
+    .get('/api/v1/admin/audit-logs?action=admin.source.updated')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(sourceUpdatedLogs.status, 200);
+  assert.ok(sourceUpdatedLogs.body.data.length >= 1);
+
+  const shareRevokedLogs = await request(app)
+    .get('/api/v1/admin/audit-logs?action=admin.share.revoked')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(shareRevokedLogs.status, 200);
+  assert.ok(shareRevokedLogs.body.data.length >= 1);
 });
 
 test('Logout mencabut access token yang sedang dipakai', async () => {
